@@ -245,8 +245,9 @@ $('#new-invoice').addEventListener('click', () => {
 
 $('#print').addEventListener('click', async () => {
   if (!draft) return;
-  const button = $('#print');
-  button.disabled = true;
+  // The reply decides on `editing` and the form, so nothing may load another draft meanwhile.
+  const buttons = ['#print', '#history', '#new-invoice'].map($);
+  for (const b of buttons) b.disabled = true;
   showNote('');
   const sent = sentDraft();
   try {
@@ -276,7 +277,7 @@ $('#print').addEventListener('click', async () => {
   } catch (error) {
     showError(error);
   } finally {
-    button.disabled = false;
+    for (const b of buttons) b.disabled = false;
   }
 });
 
