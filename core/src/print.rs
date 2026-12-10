@@ -63,6 +63,12 @@ pub fn print_invoice(store: &Store, renderer: &Renderer, req: PrintRequest) -> R
     }
     let logo = snapshot.logo_name.as_deref().map(|n| store.logo(n)).transpose()?;
     let pdf = renderer.pdf(&computed, logo.as_deref())?;
+    if !req.output_folder.is_dir() {
+        return Err(format!(
+            "Der Speicherort {} existiert nicht. Bitte in den Einstellungen einen anderen Ordner wählen.",
+            req.output_folder.display()
+        ));
+    }
     std::fs::write(&target, pdf).map_err(|_| {
         format!("Die PDF konnte nicht gespeichert werden: {path}. Ist sie noch in einem anderen Programm geöffnet?")
     })?;
