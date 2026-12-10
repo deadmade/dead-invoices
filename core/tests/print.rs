@@ -112,14 +112,15 @@ fn printed_at(out: &Path) -> PrintOutcome {
     let (dir, store, renderer, out) = setup("2026-004");
     let missing = dir.path().join("missing");
     let err = print(&store, &renderer, &draft("2026-004"), None, &missing, false).unwrap_err();
-    assert!(err.contains(&missing.display().to_string()), "{err}");
+    assert!(err.contains(&missing.display().to_string()) && err.contains("existiert nicht"), "{err}");
     assert!(!missing.exists());
     assert_eq!(rows(&store), 0);
     assert_eq!(next(&store), "2026-004");
 
     // A directory with the PDF's name stands in for a PDF a viewer holds open.
     std::fs::create_dir(out.join("Rechnung 2026-004.pdf")).unwrap();
-    assert!(print(&store, &renderer, &draft("2026-004"), None, &out, true).is_err());
+    let err = print(&store, &renderer, &draft("2026-004"), None, &out, true).unwrap_err();
+    assert!(err.ends_with("Ist sie noch in einem anderen Programm geöffnet?"), "{err}");
     assert_eq!(rows(&store), 0);
     assert_eq!(next(&store), "2026-004");
     assert_eq!(entries(&out), ["Rechnung 2026-004.pdf"]);
