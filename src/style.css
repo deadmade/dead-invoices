@@ -232,11 +232,12 @@ dialog::backdrop {
   background: rgba(0, 0, 0, 0.35);
 }
 
-#settings-dialog {
+#settings-dialog,
+#history-dialog {
   width: min(52em, 95vw);
 }
 
-#settings-dialog h2 {
+dialog h2 {
   margin: 0 0 0.5em;
   font-size: 18px;
 }
@@ -257,4 +258,41 @@ menu {
 
 #ask {
   max-width: 32em;
+}
+
+/* Stays in view while the form scrolls. */
+#editing-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  margin: 0 0 0.5em;
+  padding: 0.5em 0.8em;
+  border: 1px solid #1f5fbf;
+  border-radius: 3px;
+  color: #1f5fbf;
+  font-weight: 600;
+}
+
+#history-list th {
+  font-weight: normal;
+  font-size: 12px;
+  text-align: left;
+  color: #555;
+}
+
+#history-list td {
+  padding: 0.3em 0.4em;
+  border-top: 1px solid #eee;
+}
+
+#history-list th:nth-child(4),
+#history-list td:nth-child(4) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#history-list .tools {
+  white-space: nowrap;
+  text-align: right;
 }

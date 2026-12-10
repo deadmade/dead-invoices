@@ -7,6 +7,7 @@ let editing = null; // number of the printed invoice being edited; null for a ne
 let previewTimer;
 let previewSent = 0;
 let previewShown = 0;
+let customers = []; // the name suggestions, from customers()
 let dialogSettings = null; // the Settings loaded when the dialog opened
 let settingsRequired = false; // no Settings saved yet: the dialog can't be dismissed
 
@@ -183,6 +184,7 @@ $('#invoice').addEventListener('input', (event) => {
   const keys = path.split('.');
   const last = keys.pop();
   keys.reduce((o, k) => o[k], draft)[last] = event.target.value;
+  if (path === 'customer.name') fillCustomer();
   if (keys[0] === 'lines' && keepEmptyLineAtEnd()) {
     const body = $('#lines tbody');
     body.append(lineRow(draft.lines.at(-1), draft.lines.length - 1));
@@ -212,17 +214,26 @@ $('#add-line').addEventListener('click', () => {
   $(`#lines [data-field="lines.${draft.lines.length - 1}.description"]`).focus();
 });
 
-async function newInvoice() {
-  try {
-    draft = await invoke('new_draft');
-  } catch (error) {
-    showError(error);
-    return;
-  }
-  editing = null;
+function setEditing(number) {
+  editing = number;
+  $('#editing-banner').hidden = number === null;
+  $('#editing-banner').textContent = number === null ? '' : `Bearbeitung von Rechnung ${number}`;
+}
+
+function showDraft(loaded, editingNumber) {
+  draft = loaded;
+  setEditing(editingNumber);
   fillForm();
   clearTimeout(previewTimer);
   runPreview();
+}
+
+async function newInvoice() {
+  try {
+    showDraft(await invoke('new_draft'), null);
+  } catch (error) {
+    showError(error);
+  }
 }
 
 $('#new-invoice').addEventListener('click', () => {
@@ -237,11 +248,12 @@ $('#print').addEventListener('click', async () => {
   const button = $('#print');
   button.disabled = true;
   showNote('');
+  const sent = sentDraft();
   try {
-    let reply = await invoke('print_invoice', { draft: sentDraft(), editing, overwriteConfirmed: false });
+    let reply = await invoke('print_invoice', { draft: sent, editing, overwriteConfirmed: false });
     if (reply.kind === 'FileExists') {
       if (!(await ask(`${reply.path} gibt es schon. Ersetzen?`, 'Ersetzen'))) return;
-      reply = await invoke('print_invoice', { draft: sentDraft(), editing, overwriteConfirmed: true });
+      reply = await invoke('print_invoice', { draft: sent, editing, overwriteConfirmed: true });
     }
     switch (reply.kind) {
       case 'Invalid': {
@@ -255,7 +267,10 @@ $('#print').addEventListener('click', async () => {
         break;
       case 'Printed':
         showNote(`Gedruckt: ${reply.path}${reply.opened ? '' : ' (konnte nicht geöffnet werden)'}`);
+        loadCustomers();
+        // Rust recorded the trimmed number in place of the edited one.
         if (editing === null) await newInvoice();
+        else setEditing(sent.invoice_number.trim());
         break;
     }
   } catch (error) {
@@ -264,6 +279,92 @@ $('#print').addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+
+// ---- Verlauf ----
+
+function historyRow(entry) {
+  const tr = document.createElement('tr');
+  tr.dataset.number = entry.invoice_number;
+  for (const text of [entry.invoice_number, entry.invoice_date, entry.customer_name, entry.total]) {
+    tr.append(Object.assign(document.createElement('td'), { textContent: text }));
+  }
+  const tools = document.createElement('td');
+  tools.className = 'tools';
+  for (const [label, action] of [['Öffnen', 'open'], ['Kopieren', 'copy'], ['Löschen', 'delete']]) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+    button.dataset.action = action;
+    tools.append(button);
+  }
+  tr.append(tools);
+  return tr;
+}
+
+async function showHistory() {
+  let entries;
+  try {
+    entries = await invoke('history');
+  } catch (error) {
+    $('#history-msg').textContent = errorText(error);
+    $('#history-empty').hidden = $('#history-list').hidden = true; // no stale rows from the last opening
+    return;
+  }
+  $('#history-empty').hidden = entries.length > 0;
+  $('#history-list').hidden = !entries.length;
+  $('#history-list tbody').replaceChildren(...entries.map(historyRow));
+}
+
+$('#history').addEventListener('click', async () => {
+  $('#history-msg').textContent = '';
+  await showHistory();
+  $('#history-dialog').showModal();
+});
+
+$('#history-list tbody').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const number = button.closest('tr').dataset.number;
+  const action = button.dataset.action;
+  $('#history-msg').textContent = '';
+  try {
+    if (action === 'delete') {
+      if (!(await ask(`Rechnung ${number} aus dem Verlauf löschen? Die PDF bleibt erhalten.`, 'Löschen'))) return;
+      await invoke('delete_printed_invoice', { invoiceNumber: number });
+      await showHistory();
+      return;
+    }
+    const loaded = await invoke(action === 'open' ? 'load_printed_invoice' : 'copy_printed_invoice', { invoiceNumber: number });
+    $('#history-dialog').close();
+    showNote('');
+    showDraft(loaded, action === 'open' ? number : null);
+  } catch (error) {
+    $('#history-msg').textContent = errorText(error);
+    await showHistory(); // the entry may be gone
+  }
+});
+
+// ---- Kunden ----
+
+async function loadCustomers() {
+  try {
+    customers = await invoke('customers');
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  $('#customer-names').replaceChildren(...customers.map((c) => Object.assign(document.createElement('option'), { value: c.name })));
+}
+
+// A known name fills in the address and customer number, but only where they are still empty.
+function fillCustomer() {
+  const name = draft.customer.name.toLowerCase();
+  const known = customers.find((c) => c.name.toLowerCase() === name);
+  if (!known) return;
+  for (const key of ['address', 'customer_number']) {
+    if (draft.customer[key].trim()) continue;
+    draft.customer[key] = known[key];
+    $(`#invoice [data-field="customer.${key}"]`).value = known[key];
+  }
+}
 
 // ---- Einstellungen ----
 
@@ -396,6 +497,7 @@ $('#open-settings').addEventListener('click', openSettings);
 $('#sender-settings').addEventListener('click', openSettings);
 
 async function start() {
+  loadCustomers();
   try {
     if (await invoke('load_settings')) await newInvoice();
     else await openSettings();
