@@ -3,8 +3,149 @@
   <head>
     <meta charset="utf-8">
     <title>Rechnungen</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="main.js" defer></script>
   </head>
   <body>
-    <h1>Rechnungen</h1>
+    <header id="toolbar">
+      <button type="button" id="new-invoice">Neue Rechnung</button>
+      <button type="button" id="history" disabled>Verlauf</button>
+      <button type="button" id="open-settings">Einstellungen</button>
+      <button type="button" id="print" class="primary">Drucken</button>
+      <p id="note" role="status"></p>
+    </header>
+
+    <main>
+      <form id="invoice" autocomplete="off" novalidate>
+        <div id="sender-error" class="banner" hidden>
+          <span id="sender-error-text"></span>
+          <button type="button" id="sender-settings">Einstellungen öffnen</button>
+        </div>
+
+        <fieldset>
+          <legend>Kunde</legend>
+          <label>Name
+            <input id="customer-name" data-field="customer.name" list="customer-names">
+            <small class="msg"></small>
+          </label>
+          <datalist id="customer-names"></datalist>
+          <label>Anschrift
+            <textarea id="customer-address" data-field="customer.address" rows="3"></textarea>
+            <small class="msg"></small>
+          </label>
+          <label>Kundennummer
+            <input id="customer-number" data-field="customer.customer_number">
+            <small class="msg"></small>
+          </label>
+        </fieldset>
+
+        <fieldset class="grid">
+          <legend>Rechnung</legend>
+          <label>Rechnungsnummer
+            <input id="invoice-number" data-field="invoice_number">
+            <small class="msg"></small>
+          </label>
+          <label>Rechnungsdatum
+            <input type="date" id="invoice-date" data-field="invoice_date">
+            <small class="msg"></small>
+          </label>
+          <label>Leistungsdatum
+            <input type="date" id="service-from" data-field="service_from">
+            <small class="msg"></small>
+          </label>
+          <label>bis (optional)
+            <input type="date" id="service-to" data-field="service_to">
+            <small class="msg"></small>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Positionen</legend>
+          <div>
+            <table id="lines" data-field="lines">
+              <thead>
+                <tr>
+                  <th>Beschreibung</th><th>Menge</th><th>Einheit</th><th>Einzelpreis</th><th>Gesamt</th><th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <small class="msg"></small>
+          </div>
+          <datalist id="units">
+            <option value="Std."></option>
+            <option value="Stück"></option>
+            <option value="Pauschal"></option>
+            <option value="km"></option>
+          </datalist>
+          <button type="button" id="add-line">+ Position</button>
+          <table id="totals"><tbody></tbody></table>
+        </fieldset>
+      </form>
+
+      <section id="preview" aria-label="Vorschau"></section>
+    </main>
+
+    <dialog id="ask">
+      <form method="dialog">
+        <p id="ask-text"></p>
+        <menu>
+          <button value="yes" id="ask-yes" class="primary"></button>
+          <button value="no" id="ask-no" autofocus>Abbrechen</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog">
+      <form id="settings-form" autocomplete="off" novalidate>
+        <h2>Einstellungen</h2>
+        <fieldset class="grid">
+          <legend>Absender</legend>
+          <label>Name <input id="s-name" data-key="name"><small class="msg"></small></label>
+          <label>Straße <input id="s-street" data-key="street"><small class="msg"></small></label>
+          <label>PLZ und Ort <input id="s-zip-city" data-key="zip_city"><small class="msg"></small></label>
+          <label>Telefon <input id="s-phone" data-key="phone"><small class="msg"></small></label>
+          <label>E-Mail <input id="s-email" data-key="email"><small class="msg"></small></label>
+          <label>Steuernummer <input id="s-tax-number" data-key="tax_number"><small class="msg"></small></label>
+          <label>USt-IdNr <input id="s-vat-id" data-key="vat_id"><small class="msg"></small></label>
+          <label>Kontoinhaber <input id="s-bank-holder" data-key="bank_holder"><small class="msg"></small></label>
+          <label>IBAN <input id="s-iban" data-key="iban"><small class="msg"></small></label>
+          <label>BIC <input id="s-bic" data-key="bic"><small class="msg"></small></label>
+          <label>Bank <input id="s-bank-name" data-key="bank_name"><small class="msg"></small></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Umsatzsteuer</legend>
+          <label class="inline"><input type="radio" name="tax_mode" id="s-tax-klein" value="kleinunternehmer"> Kleinunternehmer (§ 19 UStG)</label>
+          <label class="inline"><input type="radio" name="tax_mode" id="s-tax-vat19" value="vat19"> 19 % Umsatzsteuer</label>
+        </fieldset>
+
+        <fieldset class="grid">
+          <legend>Rechnungen</legend>
+          <label>Nächste Rechnungsnummer <input id="s-next-number"><small class="msg"></small></label>
+          <label>Zahlungsziel (Tage) <input type="number" id="s-payment-days" min="0" step="1"><small class="msg"></small></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Speicherort</legend>
+          <output id="s-folder"></output>
+          <button type="button" id="s-pick-folder">Ändern…</button>
+          <button type="button" id="s-desktop">Desktop</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Logo</legend>
+          <output id="s-logo"></output>
+          <button type="button" id="s-pick-logo">Logo wählen…</button>
+          <button type="button" id="s-remove-logo">Entfernen</button>
+        </fieldset>
+
+        <p id="settings-msg" class="error" role="alert"></p>
+        <menu>
+          <button type="submit" id="s-save" class="primary">Speichern</button>
+          <button type="button" id="s-cancel">Abbrechen</button>
+        </menu>
+      </form>
+    </dialog>
   </body>
 </html>
