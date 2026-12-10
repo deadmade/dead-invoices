@@ -10,12 +10,15 @@ let previewShown = 0;
 let dialogSettings = null; // the Settings loaded when the dialog opened
 let settingsRequired = false; // no Settings saved yet: the dialog can't be dismissed
 
-// The app's own messages are German; anything else (serde, Tauri, OS) is an internal error (D29).
-const GERMAN = /[äöüÄÖÜ]|^(Bitte|Die |Der |Das |Mindestens)/;
+// The first words of every message core/src and src-tauri/src send; anything else (serde, Tauri, OS) is an internal error (D29).
+const APP_MESSAGES = [
+  'Bitte ', 'Betrag ', 'Das Logo ', 'Der Ordner ', 'Der Speicherort ', 'Die Datenbank ', 'Die Nummer ', 'Die PDF ',
+  'Die Rechnung ', 'Ende liegt ', 'Fehler in der Datenbank ', 'Mindestens ', 'Ungültiger Betrag', 'Ungültiges Datum',
+];
 
 function errorText(error) {
   const text = String(error);
-  if (GERMAN.test(text)) return text;
+  if (APP_MESSAGES.some((start) => text.startsWith(start))) return text;
   console.error(error);
   return 'Interner Fehler';
 }
