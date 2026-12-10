@@ -38,7 +38,12 @@
           if s.vat_id != "" { "USt-IdNr: " + s.vat_id } else { "" },
         ),
       ),
-      lines(s.bank_name, "IBAN: " + s.iban, "BIC: " + s.bic),
+      lines(
+        if s.bank_holder != "" { "Kontoinhaber: " + s.bank_holder } else { "" },
+        s.bank_name,
+        "IBAN: " + s.iban,
+        "BIC: " + s.bic,
+      ),
     )
   },
 )
