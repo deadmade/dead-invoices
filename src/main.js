@@ -375,9 +375,9 @@ function showFolderAndLogo() {
 }
 
 async function openSettings() {
-  let loaded;
+  let loaded, info;
   try {
-    loaded = await invoke('load_settings');
+    [loaded, info] = await Promise.all([invoke('load_settings'), invoke('app_info')]);
   } catch (error) {
     showError(error);
     return;
@@ -396,6 +396,7 @@ async function openSettings() {
   $('#s-next-number').value = dialogSettings.next_invoice_number;
   $('#s-payment-days').value = dialogSettings.payment_days;
   showFolderAndLogo();
+  $('#s-version').textContent = `Version ${info.version} · ${info.update_status}`;
   markSettings([]);
   $('#s-cancel').hidden = settingsRequired;
   $('#settings-dialog').showModal();

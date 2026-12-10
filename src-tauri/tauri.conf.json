@@ -28,6 +28,16 @@
         "installMode": "currentUser",
         "languages": ["German"]
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/deadmade/dead-invoices/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJEMzAzRTJDOTg0OUY1NDgKUldSSTlVbVlMRDR3dlFPR0VuY3RQNG01SGg5WUJSSjZtVDl3RCthb1ZrYmx5N1U4dVZZSGR3dnEK",
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

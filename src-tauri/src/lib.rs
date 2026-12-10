@@ -1,4 +1,4 @@
-//! The desktop shell: opens the store, resolves the Desktop and opens printed PDFs; everything else is `invoice_core`.
+//! The desktop shell: opens the store, resolves the Desktop, opens printed PDFs and checks for updates; everything else is `invoice_core`.
 
 use invoice_core::invoice::{Customer, Draft, HistoryEntry, PrintedInvoice, Settings};
 use invoice_core::print::{PrintOutcome, PrintRequest};
@@ -7,9 +7,11 @@ use invoice_core::store::Store;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 use time::format_description::well_known::Rfc3339;
 use time::{Date, OffsetDateTime};
 
@@ -18,6 +20,9 @@ struct AppState {
     renderer: Renderer,
 }
 
+/// The outcome of the update check at start, shown in the Settings footer; kept in memory only.
+struct UpdateStatus(Mutex<String>);
+
 #[derive(Serialize)]
 struct PrintReply {
     #[serde(flatten)]
@@ -25,8 +30,12 @@ struct PrintReply {
     opened: bool,
 }
 
+fn now_local() -> OffsetDateTime {
+    OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc())
+}
+
 fn today() -> Date {
-    OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc()).date()
+    now_local().date()
 }
 
 fn current_settings(store: &Store) -> Result<Settings, String> {
@@ -135,7 +144,37 @@ async fn customers(state: State<'_, AppState>) -> Result<Vec<Customer>, String> 
 
 #[tauri::command]
 async fn app_info(app: AppHandle) -> Value {
-    json!({ "version": app.package_info().version.to_string(), "update_status": "–" })
+    let update_status = app.state::<UpdateStatus>().0.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    json!({ "version": app.package_info().version.to_string(), "update_status": update_status })
+}
+
+/// Asks GitHub for a newer version (the app's only network request) and offers to install it.
+async fn check_for_update(app: AppHandle) {
+    let checked: tauri_plugin_updater::Result<Option<Update>> = async { app.updater()?.check().await }.await;
+    let status = match &checked {
+        Ok(None) => {
+            let now = now_local();
+            format!("Aktuell (geprüft {:02}:{:02})", now.hour(), now.minute())
+        }
+        Ok(Some(update)) => format!("Update auf {} verfügbar", update.version),
+        // Offline is normal: a failed check only shows in Settings, never as an error.
+        Err(_) => "Nicht geprüft: keine Verbindung".to_string(),
+    };
+    *app.state::<UpdateStatus>().0.lock().unwrap_or_else(PoisonError::into_inner) = status;
+    let Ok(Some(update)) = checked else { return };
+    let main_window = app.get_webview_window("main").expect("main window");
+    // This runs on an async runtime thread, never the main thread, so the dialog may block.
+    let install = app
+        .dialog()
+        .message(format!("Version {} ist verfügbar. Jetzt installieren?", update.version))
+        .title("Update verfügbar")
+        .parent(&main_window)
+        .buttons(MessageDialogButtons::OkCancelCustom("Installieren".into(), "Später".into()))
+        .blocking_show();
+    // On Windows the plugin starts the passive installer and exits; the installer restarts the app.
+    if install && update.download_and_install(|_, _| {}, || {}).await.is_ok() {
+        app.restart();
+    }
 }
 
 fn open_store(app: &tauri::App) -> Result<Store, String> {
@@ -149,7 +188,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            app.manage(UpdateStatus(Mutex::new("–".to_string())));
+            tauri::async_runtime::spawn(check_for_update(app.handle().clone()));
             match open_store(app) {
                 Ok(store) => {
                     app.manage(AppState { store, renderer: Renderer::new() });
