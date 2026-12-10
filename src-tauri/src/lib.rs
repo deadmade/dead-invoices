@@ -172,9 +172,22 @@ async fn check_for_update(app: AppHandle) {
         .buttons(MessageDialogButtons::OkCancelCustom("Installieren".into(), "Später".into()))
         .blocking_show();
     // On Windows the plugin starts the passive installer and exits; the installer restarts the app.
-    if install && update.download_and_install(|_, _| {}, || {}).await.is_ok() {
-        app.restart();
+    if !install {
+        return;
     }
+    if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
+        eprintln!("Update auf {} fehlgeschlagen: {e}", update.version);
+        *app.state::<UpdateStatus>().0.lock().unwrap_or_else(PoisonError::into_inner) =
+            format!("Update auf {} fehlgeschlagen", update.version);
+        app.dialog()
+            .message("Das Update konnte nicht installiert werden. Die bisherige Version läuft weiter.")
+            .title("Update fehlgeschlagen")
+            .kind(MessageDialogKind::Error)
+            .parent(&main_window)
+            .blocking_show();
+        return;
+    }
+    app.restart();
 }
 
 fn open_store(app: &tauri::App) -> Result<Store, String> {
