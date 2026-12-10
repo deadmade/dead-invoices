@@ -9,7 +9,7 @@
   <body>
     <header id="toolbar">
       <button type="button" id="new-invoice">Neue Rechnung</button>
-      <button type="button" id="history" disabled>Verlauf</button>
+      <button type="button" id="history">Verlauf</button>
       <button type="button" id="open-settings">Einstellungen</button>
       <button type="button" id="print" class="primary">Drucken</button>
       <p id="note" role="status"></p>
@@ -17,6 +17,8 @@
 
     <main>
       <form id="invoice" autocomplete="off" novalidate>
+        <p id="editing-banner" hidden></p>
+
         <div id="sender-error" class="banner" hidden>
           <span id="sender-error-text"></span>
           <button type="button" id="sender-settings">Einstellungen öffnen</button>
@@ -92,6 +94,25 @@
         <menu>
           <button value="yes" id="ask-yes" class="primary"></button>
           <button value="no" id="ask-no" autofocus>Abbrechen</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="history-dialog">
+      <form method="dialog">
+        <h2>Verlauf</h2>
+        <p id="history-empty" hidden>Noch keine Rechnungen gedruckt.</p>
+        <table id="history-list">
+          <thead>
+            <tr>
+              <th>Nummer</th><th>Datum</th><th>Kunde</th><th>Betrag</th><th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="history-msg" class="error" role="alert"></p>
+        <menu>
+          <button id="history-close">Schließen</button>
         </menu>
       </form>
     </dialog>
