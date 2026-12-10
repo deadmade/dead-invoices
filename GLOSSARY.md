@@ -29,7 +29,7 @@ The date the work was done, or a period when an end date is given; distinct from
 _Avoid_: Delivery date, work date
 
 **Invoice number** (Rechnungsnummer):
-The unique identifier of an **Invoice**, suggested as the last **Printed invoice**'s number plus one.
+The unique identifier of an **Invoice**, taken from the next invoice number in **Settings**, which counts up by one with each new **Printed invoice**.
 _Avoid_: ID, reference
 
 **Print** (Drucken):
