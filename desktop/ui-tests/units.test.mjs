@@ -94,13 +94,13 @@ windowTest('near the bottom of a long invoice the list opens fully in view', ans
   for (let n = 0; n < 14; n++) await win.type(`[data-field="lines.${n}.description"]`, `Position ${n}`);
   const { gap, more } = await win.read(`{
     const form = document.querySelector('#invoice');
-    const unit = document.querySelector('${unit}');
+    const unit = document.querySelector(${JSON.stringify(unit)});
     form.scrollTop += unit.getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 10;
     const gap = form.getBoundingClientRect().bottom - unit.getBoundingClientRect().bottom;
     ({ gap, more: form.scrollTop + form.clientHeight < form.scrollHeight });
   }`);
   assert.ok(gap > 0 && gap < 30 && more, `setup: the field sits near the bottom edge with more to scroll (gap ${gap}, more ${more})`);
-  await win.read(`document.querySelector('${unit}').focus({ preventScroll: true }); true`);
+  await win.read(`document.querySelector(${JSON.stringify(unit)}).focus({ preventScroll: true }); true`);
   assert.deepEqual(await shown(win), UNITS);
   assert.equal(
     await win.read(`{
@@ -119,15 +119,19 @@ windowTest('a pick from a filtered list leaves the form where it was', answersWi
   const unit = '[data-field="lines.12.unit"]';
   for (let n = 0; n < 14; n++) await win.type(`[data-field="lines.${n}.description"]`, `Position ${n}`);
   await win.type(unit, 'P');
-  const before = await win.read(`{
+  const { before, more } = await win.read(`{
     const form = document.querySelector('#invoice');
-    form.scrollTop += document.querySelector('${unit}').getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 40;
-    form.scrollTop;
+    form.scrollTop += document.querySelector(${JSON.stringify(unit)}).getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 40;
+    ({ before: form.scrollTop, more: form.scrollTop + form.clientHeight < form.scrollHeight });
   }`);
   const inView = await win.read(
     `document.querySelector('#unit-list [role="option"]').getBoundingClientRect().bottom <= document.querySelector('#invoice').getBoundingClientRect().bottom`,
   );
-  assert.deepEqual([await shown(win), inView], [['Pauschal'], true], 'setup: only Pauschal is listed, in view');
+  assert.deepEqual([await shown(win), inView, more], [['Pauschal'], true, true], 'setup: only Pauschal is listed, in view, with more to scroll');
   await win.click('#unit-list [role="option"]');
-  assert.deepEqual([await win.value(unit), await win.read(`document.querySelector('#invoice').scrollTop`)], ['Pauschal', before]);
+  assert.deepEqual(
+    [await win.value(unit), await win.read(`document.querySelector('#invoice').scrollTop`)],
+    ['Pauschal', before],
+    'the pick lands and the form stays where it was',
+  );
 });
