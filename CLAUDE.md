@@ -20,6 +20,8 @@ Code, comments and docs are in English. The window, its error texts and the PDF 
 Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a scratch `CARGO_TARGET_DIR`, so the frontend is embedded. Run it under `xvfb-run` through `~/.cargo/bin/tauri-driver --native-driver <WebKitWebDriver>`, which listens on port 4444. WebKitWebDriver comes from `nix shell --inputs-from . nixpkgs#webkitgtk_4_1`. Set capabilities `{"tauri:options":{"application":"<binary>"}}`.
 
 - Always point `HOME`, `XDG_DATA_HOME` and `XDG_CONFIG_HOME` at a scratch dir. Create `Desktop/` there and write `user-dirs.dirs` with `XDG_DESKTOP_DIR="$HOME/Desktop"`. Without that file, Print can't resolve the Desktop on Linux.
+- `xvfb-run` isn't in the dev shell: take it from `nix shell --inputs-from . nixpkgs#xvfb-run`. Once `HOME` points at the scratch dir, `~` does too, so call tauri-driver as `/home/t3/.cargo/bin/tauri-driver`.
+- Each scratch `CARGO_TARGET_DIR` holds several GB (the debug binary alone is ~900 MB): reuse one and delete it when done. Parallel reviewer builds once filled the disk.
 - Native pickers and the startup error dialog can't be driven. Mark them not run.
 
 ## Rules and traps
