@@ -300,24 +300,71 @@ function historyRow(entry) {
   return tr;
 }
 
+let historyEntries = []; // as history() returned them: newest printed first
+let historySort = null; // { key, dir: 1 or -1 } of the clicked column; null keeps the printed order
+
+const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'accent' });
+// 10.12.2026 → 20261210, so dates compare as text; a date that isn't in that form compares as it is.
+const sortableDate = (text) => text.replace(/^(\d\d)\.(\d\d)\.(\d{4})$/, '$3$2$1');
+const parseAmount = (text) => Number(text.replace(/[^\d,-]/g, '').replace(',', '.')); // "1.234,50 €" → 1234.5
+const COMPARE_BY_COLUMN = {
+  invoice_number: (a, b) => collator.compare(a.invoice_number, b.invoice_number),
+  invoice_date: (a, b) => collator.compare(sortableDate(a.invoice_date), sortableDate(b.invoice_date)),
+  customer_name: (a, b) => collator.compare(a.customer_name, b.customer_name),
+  total: (a, b) => parseAmount(a.total) - parseAmount(b.total),
+};
+
+function renderHistory() {
+  const query = $('#history-search').value.trim().toLowerCase();
+  const shown = historyEntries.filter((e) =>
+    [e.invoice_number, e.invoice_date, e.customer_name, e.total].some((f) => f.toLowerCase().includes(query)),
+  );
+  // sort() is stable and the direction only flips the sign, so equal values keep the printed order.
+  if (historySort) shown.sort((a, b) => historySort.dir * COMPARE_BY_COLUMN[historySort.key](a, b));
+  $('#history-empty').hidden = historyEntries.length > 0;
+  $('#history-search').hidden = !historyEntries.length;
+  $('#history-no-match').hidden = !historyEntries.length || shown.length > 0;
+  $('#history-list').hidden = !shown.length;
+  $('#history-list tbody').replaceChildren(...shown.map(historyRow));
+  for (const button of $$('#history-list thead button')) {
+    const dir = historySort?.key === button.dataset.sort ? historySort.dir : 0;
+    if (dir) button.parentElement.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
+    else button.parentElement.removeAttribute('aria-sort');
+    button.lastChild.textContent = dir > 0 ? ' ▲' : dir < 0 ? ' ▼' : '';
+  }
+}
+
 async function showHistory() {
-  let entries;
   try {
-    entries = await invoke('history');
+    historyEntries = await invoke('history');
   } catch (error) {
     $('#history-msg').textContent = errorText(error);
-    $('#history-empty').hidden = $('#history-list').hidden = true; // no stale rows from the last opening
+    // No stale rows from the last opening.
+    for (const id of ['#history-empty', '#history-search', '#history-no-match', '#history-list']) $(id).hidden = true;
     return;
   }
-  $('#history-empty').hidden = entries.length > 0;
-  $('#history-list').hidden = !entries.length;
-  $('#history-list tbody').replaceChildren(...entries.map(historyRow));
+  renderHistory();
 }
 
 $('#open-history').addEventListener('click', async () => {
   $('#history-msg').textContent = '';
+  $('#history-search').value = '';
+  historySort = null;
   await showHistory();
   $('#history-dialog').showModal();
+});
+
+$('#history-search').addEventListener('input', renderHistory);
+// Enter would submit the dialog's form and close the Verlauf.
+$('#history-search').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') event.preventDefault();
+});
+
+$('#history-list thead').addEventListener('click', (event) => {
+  const key = event.target.closest('button')?.dataset.sort;
+  if (!key) return;
+  historySort = { key, dir: historySort?.key === key ? -historySort.dir : 1 };
+  renderHistory();
 });
 
 $('#history-list tbody').addEventListener('click', async (event) => {

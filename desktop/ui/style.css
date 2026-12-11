@@ -327,6 +327,19 @@ menu {
   color: #555;
 }
 
+#history-search {
+  margin-bottom: 0.5em;
+}
+
+/* Header buttons that sort read as the header text. */
+#history-list th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
 #history-list td {
   padding: 0.3em 0.4em;
   border-top: 1px solid #eee;
