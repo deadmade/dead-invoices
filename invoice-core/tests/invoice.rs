@@ -59,20 +59,20 @@ fn draft(lines: &[(&str, &str, &str, &str)]) -> Draft {
     }
 }
 fn settings_with_next(n: &str) -> Settings {
-    let s = snapshot(TaxMode::Kleinunternehmer);
+    let s = snapshot(TaxMode::SmallBusiness);
     Settings { sender: s.sender, tax_mode: s.tax_mode, payment_days: s.payment_days, next_invoice_number: n.into(), output_folder: None, logo_name: None }
 }
 fn printed(n: &str, date: &str) -> PrintedInvoice {
     let mut d = draft(&[("Abbau", "6", "Std.", "20,00")]);
     d.invoice_number = n.into();
     d.invoice_date = date.into();
-    let snap = snapshot(TaxMode::Kleinunternehmer);
+    let snap = snapshot(TaxMode::SmallBusiness);
     let (computed, _) = compute(&d, &snap);
     PrintedInvoice { draft: d, snapshot: snap, computed, printed_at: "2026-01-01T00:00:00Z".into() }
 }
 
-#[test] fn kleinunternehmer_has_one_total_and_the_note() {
-    let (c, errs) = compute(&draft(&[("Abbau Kalender-Party\nFessenheim", "6", "Std.", "20,00")]), &snapshot(TaxMode::Kleinunternehmer));
+#[test] fn small_business_has_one_total_and_the_note() {
+    let (c, errs) = compute(&draft(&[("Abbau Kalender-Party\nFessenheim", "6", "Std.", "20,00")]), &snapshot(TaxMode::SmallBusiness));
     assert!(errs.is_empty());
     assert_eq!(c.lines[0].total, "120,00 €");
     assert_eq!(c.lines[0].title, "Abbau Kalender-Party");
@@ -81,6 +81,12 @@ fn printed(n: &str, date: &str) -> PrintedInvoice {
     assert_eq!(c.gross_cents, 12000);
     assert_eq!(c.tax_note.as_deref(), Some("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung)."));
     assert_eq!(c.service_text, "Leistungsdatum: 20.10.2026");
+}
+#[test] fn tax_modes_keep_their_stored_names() {
+    assert_eq!(serde_json::to_string(&TaxMode::SmallBusiness).unwrap(), "\"kleinunternehmer\"");
+    assert_eq!(serde_json::to_string(&TaxMode::Vat19).unwrap(), "\"vat19\"");
+    assert_eq!(serde_json::from_str::<TaxMode>("\"kleinunternehmer\"").unwrap(), TaxMode::SmallBusiness);
+    assert_eq!(serde_json::from_str::<TaxMode>("\"vat19\"").unwrap(), TaxMode::Vat19);
 }
 #[test] fn vat19_net_plus_vat_is_gross() {
     let (c, _) = compute(&draft(&[("Miete", "1", "Stück", "120,00")]), &snapshot(TaxMode::Vat19));
@@ -98,7 +104,7 @@ fn printed(n: &str, date: &str) -> PrintedInvoice {
 #[test] fn service_period_and_payment_text() {
     let mut d = draft(&[("A", "1", "Std.", "10")]);
     d.service_from = "2026-11-01".into(); d.service_to = "2026-11-30".into();
-    let (c, _) = compute(&d, &snapshot(TaxMode::Kleinunternehmer));
+    let (c, _) = compute(&d, &snapshot(TaxMode::SmallBusiness));
     assert_eq!(c.service_text, "Leistungszeitraum: 01.11.2026 – 30.11.2026");
     assert_eq!(c.due_date, "17.12.2026");
     assert_eq!(c.payment_text, "Bitte überweisen Sie den Rechnungsbetrag innerhalb von 7 Tagen, bis zum 17.12.2026, auf untenstehendes Konto. Verwendungszweck: Rechnung 2026-003");
@@ -106,15 +112,15 @@ fn printed(n: &str, date: &str) -> PrintedInvoice {
 #[test] fn errors_name_the_field_and_empty_lines_are_ignored() {
     let mut d = draft(&[("A", "x", "Std.", "10"), ("", "", "", "")]);
     d.customer.name.clear(); d.customer.address = " ".into(); d.invoice_number = " 2026-003 ".into();
-    let mut no_tax_id = snapshot(TaxMode::Kleinunternehmer); no_tax_id.sender.tax_number.clear();
+    let mut no_tax_id = snapshot(TaxMode::SmallBusiness); no_tax_id.sender.tax_number.clear();
     let (c, errs) = compute(&d, &no_tax_id);
     let fields: Vec<_> = errs.iter().map(|e| e.field.as_str()).collect();
     assert_eq!(fields, vec!["sender.tax_number", "customer.name", "customer.address", "lines.0.quantity"]);
     assert_eq!(c.invoice_number, "2026-003"); // trimmed
-    let (_, errs) = compute(&draft(&[("", "", "", "")]), &snapshot(TaxMode::Kleinunternehmer));
+    let (_, errs) = compute(&draft(&[("", "", "", "")]), &snapshot(TaxMode::SmallBusiness));
     assert_eq!(errs[0].field, "lines");
     d = draft(&[("A", "1", "Std.", "10")]); d.service_from = "2026-11-30".into(); d.service_to = "2026-11-01".into();
-    assert_eq!(compute(&d, &snapshot(TaxMode::Kleinunternehmer)).1[0].field, "service_to");
+    assert_eq!(compute(&d, &snapshot(TaxMode::SmallBusiness)).1[0].field, "service_to");
 }
 #[test] fn new_and_copied_drafts() {
     let s = settings_with_next("2026-004");

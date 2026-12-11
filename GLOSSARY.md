@@ -21,7 +21,7 @@ One row of an **Invoice**: description, quantity, unit and unit price; its total
 _Avoid_: Item, position, row, entry
 
 **Tax mode**:
-Whether the **Sender** charges VAT: Kleinunternehmer (§ 19 UStG, no VAT, with the exemption note) or 19 % VAT (net, VAT, gross).
+Whether the **Sender** charges VAT: small business (Kleinunternehmer, § 19 UStG, no VAT, with the exemption note) or 19 % VAT (net, VAT, gross).
 _Avoid_: VAT setting, tax type
 
 **Service date** (Leistungsdatum / Leistungszeitraum):

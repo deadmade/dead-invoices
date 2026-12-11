@@ -108,13 +108,14 @@ pub fn increment_number(number: &str) -> String {
 
 const ISO: &[FormatItem<'static>] = format_description!("[year]-[month]-[day]");
 const GERMAN: &[FormatItem<'static>] = format_description!("[day].[month].[year]");
-const KLEIN_NOTE: &str = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).";
+const SMALL_BUSINESS_NOTE: &str = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).";
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum TaxMode {
     #[default]
-    Kleinunternehmer,
+    #[serde(rename = "kleinunternehmer")]
+    SmallBusiness,
     Vat19,
 }
 
@@ -378,10 +379,10 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
     }
 
     let (totals, gross_cents, tax_note) = match snapshot.tax_mode {
-        TaxMode::Kleinunternehmer => (
+        TaxMode::SmallBusiness => (
             vec![TotalRow { label: "Rechnungsbetrag".into(), amount: format_eur(net), strong: true }],
             net,
-            Some(KLEIN_NOTE.to_string()),
+            Some(SMALL_BUSINESS_NOTE.to_string()),
         ),
         TaxMode::Vat19 => {
             let vat = net.checked_mul(19).and_then(div100_half_up);

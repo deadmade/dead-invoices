@@ -45,7 +45,7 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
 
 #[test] fn pdf_and_preview_for_both_tax_modes() {
     let r = Renderer::new();
-    for mode in [TaxMode::Kleinunternehmer, TaxMode::Vat19] {
+    for mode in [TaxMode::SmallBusiness, TaxMode::Vat19] {
         let c = sample(mode, 3);
         let pdf = r.pdf(&c, None).unwrap();
         assert!(pdf.starts_with(b"%PDF"));
@@ -63,13 +63,13 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
     std::fs::write("../target/render-samples/long.pdf", r.pdf(&c, None).unwrap()).unwrap();
 }
 #[test] fn markup_in_fields_is_printed_literally() {
-    let mut c = sample(TaxMode::Kleinunternehmer, 1);
+    let mut c = sample(TaxMode::SmallBusiness, 1);
     c.lines[0].title = "#set page(fill: red) $x$ *fett* @ref <l> #panic()".into();
     c.customer.name = "#import \"x.typ\"".into();
     assert!(Renderer::new().pdf(&c, None).is_ok());
 }
 #[test] fn logo_is_drawn_when_given() {
-    let c = ComputedInvoice { has_logo: true, ..sample(TaxMode::Kleinunternehmer, 1) };
+    let c = ComputedInvoice { has_logo: true, ..sample(TaxMode::SmallBusiness, 1) };
     let logo = include_bytes!("../../assets/icon.svg");
     assert!(Renderer::new().pdf(&c, Some(logo)).is_ok());
 }

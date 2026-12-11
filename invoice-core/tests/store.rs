@@ -5,7 +5,7 @@ use std::path::PathBuf;
 fn snapshot() -> SettingsSnapshot {
     SettingsSnapshot {
         sender: Sender { name: "Max Mustermann".into(), tax_number: "12/345/67890".into(), ..Sender::default() },
-        tax_mode: TaxMode::Kleinunternehmer,
+        tax_mode: TaxMode::SmallBusiness,
         payment_days: 7,
         logo_name: None,
     }
