@@ -86,6 +86,7 @@ windowTest(
   async (win) => {
     await print(win);
     await win.waitFor("document.querySelector('#customer-name').classList.contains('invalid')", 'customer name marked');
+    await buttonsFreed(win);
     assert.equal(await win.read('document.activeElement.id'), 'customer-name');
   },
 );
@@ -96,6 +97,7 @@ windowTest(
   async (win) => {
     await print(win);
     await noteShown(win);
+    await buttonsFreed(win);
     assert.equal(await win.text('#note'), 'Die Nummer RE-2026-001 ist schon vergeben. Bitte eine andere eingeben.');
     assert.equal(await win.read("document.querySelector('#note').classList.contains('error')"), true);
     assert.equal(await win.read('document.activeElement.id'), 'invoice-number');

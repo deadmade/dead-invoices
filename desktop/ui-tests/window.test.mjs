@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { answersWithSettings, openWindow } from './window.mjs';
 
 const THROW_BOOM = "setTimeout(() => { throw new Error('boom') }); 1";
@@ -15,13 +14,13 @@ test('reports a command with no answer', async () => {
 test('reports an unexpected page error, and an expected one that never came', async () => {
   let win = await openWindow(answersWithSettings());
   await win.read(THROW_BOOM);
-  await sleep(100);
+  await win.read('new Promise((r) => setTimeout(r, 10))');
   assert.match((await win.close()).join('\n'), /page error: .*boom/);
 
   win = await openWindow(answersWithSettings());
   win.expectPageError('boom');
   await win.read(THROW_BOOM);
-  await sleep(100);
+  await win.read('new Promise((r) => setTimeout(r, 10))');
   assert.doesNotMatch((await win.close()).join('\n'), /boom/);
 
   win = await openWindow(answersWithSettings());

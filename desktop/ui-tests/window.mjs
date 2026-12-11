@@ -198,6 +198,7 @@ export async function openWindow(answers) {
   const element = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
   const press = async (key) => {
     const windowsVirtualKeyCode = KEY_CODES[key];
+    if (windowsVirtualKeyCode === undefined) throw new Error(`key: no key code for ${key}`);
     // Enter carries its text, so it also does what its keypress does (submit a form).
     const text = key === 'Enter' ? '\r' : undefined;
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode, text });

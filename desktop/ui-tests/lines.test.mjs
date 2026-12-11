@@ -39,8 +39,10 @@ windowTest('removing a line item drops it and keeps the empty one last', answers
   await win.waitForCall('preview');
   await win.type('[data-field="lines.0.description"]', 'A');
   await win.type('[data-field="lines.1.description"]', 'B');
+  await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'A,B'); // typing's own preview is out
   await win.click('#lines tr[data-index="0"] button[data-action="remove"]');
   assert.deepEqual(await descriptions(win), ['B', '']);
+  await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'B');
 });
 
 windowTest(
