@@ -142,3 +142,8 @@ fn empty_draft_renders_with_and_without_logo() {
     };
     assert!(r.svg_pages(&c, None).is_ok());
 }
+#[test]
+fn long_invoice_fills_exactly_two_pages() {
+    let c = sample(TaxMode::SmallBusiness, 14);
+    assert_eq!(Renderer::new().svg_pages(&c, None).unwrap().len(), 2);
+}
