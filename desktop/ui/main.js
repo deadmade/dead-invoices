@@ -442,6 +442,7 @@ async function openSettings() {
   dialogNextNumber = dialogSettings.next_invoice_number;
   for (const el of $$('#settings-form [data-key]')) el.value = dialogSettings.sender[el.dataset.key] ?? '';
   $(`#settings-form [name="tax_mode"][value="${dialogSettings.tax_mode}"]`).checked = true;
+  showVatId();
   $('#s-next-number').value = dialogSettings.next_invoice_number;
   $('#s-payment-days').value = dialogSettings.payment_days;
   showFolderAndLogo();
@@ -450,6 +451,12 @@ async function openSettings() {
   $('#s-cancel').hidden = settingsRequired;
   $('#settings-dialog').showModal();
 }
+
+// A Kleinunternehmer needs only the Steuernummer (§ 34a UStDV); a stored USt-IdNr stays and still prints.
+function showVatId() {
+  $('#s-vat-id').parentElement.hidden = !$('#s-tax-vat19').checked;
+}
+for (const radio of $$('#settings-form [name="tax_mode"]')) radio.addEventListener('change', showVatId);
 
 function markSettings(missing) {
   for (const el of $$('#settings-form .invalid')) el.classList.remove('invalid');
@@ -470,8 +477,9 @@ $('#settings-form').addEventListener('submit', async (event) => {
     ['s-zip-city', 'Bitte PLZ und Ort eingeben'],
     ['s-iban', 'Bitte IBAN eingeben'],
   ].filter(([id]) => empty(id));
-  if (empty('s-tax-number') && empty('s-vat-id')) {
-    missing.push(['s-tax-number', 'Bitte Steuernummer oder USt-IdNr eingeben'], ['s-vat-id', 'Bitte Steuernummer oder USt-IdNr eingeben']);
+  const vat19 = $('#s-tax-vat19').checked;
+  if (empty('s-tax-number') && (!vat19 || empty('s-vat-id'))) {
+    missing.push(['s-tax-number', vat19 ? 'Bitte Steuernummer oder USt-IdNr eingeben' : 'Bitte Steuernummer eingeben']);
   }
   const days = $('#s-payment-days').value;
   if (!/^\d+$/.test(days)) missing.push(['s-payment-days', 'Bitte ganze Tage eingeben']);

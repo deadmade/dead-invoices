@@ -24,6 +24,7 @@ Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a
 - `xvfb-run` isn't in the dev shell: take it from `nix shell --inputs-from . nixpkgs#xvfb-run`. Once `HOME` points at the scratch dir, `~` does too, so call tauri-driver as `/home/t3/.cargo/bin/tauri-driver`.
 - Each scratch `CARGO_TARGET_DIR` holds several GB (the debug binary alone is ~900 MB): reuse one and delete it when done. Parallel reviewer builds once filled the disk.
 - Native pickers and the startup error dialog can't be driven. Mark them not run.
+- WebDriver's element click does nothing on controls inside a modal `<dialog>` (Settings) under xvfb. Click them from JS (`execute/sync` with `el.click()`) instead. `docs/features/small-business-tax-id-required/check.py` (run by `run-check.sh`) is a working example.
 
 ## Rules and traps
 
@@ -34,6 +35,7 @@ Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a
 - The updater's private key is `~/.tauri/dead-invoices.key`. Never read, print or commit it. Only the `.pub` file and the GitHub secrets `TAURI_SIGNING_PRIVATE_KEY`/`_PASSWORD` are used.
 - The repo must stay public: `latest.json` links the installers through api.github.com, which the installed app fetches without a token.
 - His sample invoices contain personal data and stay outside the repo.
+- A Kleinunternehmer's invoice still needs a Steuernummer or USt-IdNr (§ 34a Satz 1 Nr. 2 UStDV). Never drop the check, even when asked to hide the fields: Settings demands the Steuernummer in that mode, and `compute` takes either one.
 - Commits follow Conventional Commits (`type(scope): one sentence`, scopes `invoice-core`, `desktop`, `ui`, `nix`, `release`, `deps`) and carry no co-author lines. PRs are squash-merged with a Conventional title, which `pr-title.yml` checks.
 - CI runs only on PRs and on `main`, and skips changes to docs and tooling files (`paths-ignore` in `ci.yml`). Its caches are saved only from `main`, and the release build restores them.
 - CI and `release.yml` download a pinned, prebuilt tauri-cli (`TAURI_CLI_VERSION` plus one SHA-256 per target, in both files). Dependabot doesn't bump it: when the `tauri` crate moves to a new minor version, bump all three by hand. CI fails until they match.

@@ -128,8 +128,6 @@
           <label>PLZ und Ort <input id="s-zip-city" data-key="zip_city"><small class="msg"></small></label>
           <label>Telefon <input id="s-phone" data-key="phone"><small class="msg"></small></label>
           <label>E-Mail <input id="s-email" data-key="email"><small class="msg"></small></label>
-          <label>Steuernummer <input id="s-tax-number" data-key="tax_number"><small class="msg"></small></label>
-          <label>USt-IdNr <input id="s-vat-id" data-key="vat_id"><small class="msg"></small></label>
           <label>Kontoinhaber <input id="s-bank-holder" data-key="bank_holder"><small class="msg"></small></label>
           <label>IBAN <input id="s-iban" data-key="iban"><small class="msg"></small></label>
           <label>BIC <input id="s-bic" data-key="bic"><small class="msg"></small></label>
@@ -140,6 +138,10 @@
           <legend>Umsatzsteuer</legend>
           <label class="inline"><input type="radio" name="tax_mode" id="s-tax-small-business" value="kleinunternehmer"> Kleinunternehmer (§ 19 UStG)</label>
           <label class="inline"><input type="radio" name="tax_mode" id="s-tax-vat19" value="vat19"> 19 % Umsatzsteuer</label>
+          <div class="grid">
+            <label>Steuernummer <input id="s-tax-number" data-key="tax_number"><small class="msg"></small></label>
+            <label>USt-IdNr <input id="s-vat-id" data-key="vat_id"><small class="msg"></small></label>
+          </div>
         </fieldset>
 
         <fieldset class="grid">

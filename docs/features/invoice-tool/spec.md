@@ -39,13 +39,15 @@ invoices and always produces the same clean, correct page.
 
 ### P0
 
-- **R1** Settings hold the sender once: name or business name, address, phone, email, Steuernummer or
-  USt-IdNr (at least one), bank details (account holder, IBAN, BIC, bank name), payment term in days, the tax mode
-  (Kleinunternehmer or 19 % VAT), the next invoice number, and the folder printed invoices go to (the Desktop by
-  default, picked once with a folder picker).
+- **R1** Settings hold the sender once: name or business name, address, phone, email, the Steuernummer
+  (Kleinunternehmer) or, in 19 % VAT mode, the Steuernummer or USt-IdNr (at least one), bank details (account
+  holder, IBAN, BIC, bank name), payment term in days, the tax mode (Kleinunternehmer or 19 % VAT), the next invoice
+  number, and the folder printed invoices go to (the Desktop by default, picked once with a folder picker).
   - Given a fresh install, when he opens the app, then it asks him to fill in Settings before he can print.
   - Given Settings are saved, when he restarts the app, then they are still there.
-  - Given neither Steuernummer nor USt-IdNr is filled in, when he saves Settings, then he is asked for one.
+  - Given Kleinunternehmer mode and no Steuernummer, when he saves Settings, then he is asked for the Steuernummer,
+    and the USt-IdNr field isn't shown.
+  - Given 19 % VAT mode and neither Steuernummer nor USt-IdNr filled in, when he saves Settings, then he is asked for one.
 - **R2** One screen to write an invoice: customer (name, address lines, optional customer number), invoice number,
   invoice date, service date with an optional end date, and line items with description (several lines allowed),
   quantity, unit and unit price.
