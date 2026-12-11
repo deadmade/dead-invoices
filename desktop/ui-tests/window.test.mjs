@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { answersWithSettings, openWindow } from './window.mjs';
 
@@ -43,7 +47,7 @@ test('type replaces and clears the text and fires input', async () => {
   assert.deepEqual(await win.close(), []);
 });
 
-test('click does what a real click does', async () => {
+test('click focuses its target and cannot reach past an open modal', async () => {
   const win = await openWindow({ ...answersWithSettings(), load_settings: { value: null } });
   await win.waitFor("document.querySelector('#settings-dialog').open", 'Settings dialog open');
   await win.click('#new-invoice');
@@ -63,4 +67,29 @@ test('release answers a held call by its number', async () => {
   await win.waitFor("document.querySelector('#note').textContent !== ''", 'note shown');
   assert.equal(await win.text('#note'), 'Bitte X');
   assert.deepEqual(await win.close(), []);
+});
+
+// A fixture test outside the glob, run by its own node --test: its fn passes, so only the window's problems can fail it.
+test('windowTest fails on the window\'s problems and prints the page console', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dead-invoices-fixture-'));
+  try {
+    const fixture = join(dir, 'fixture.mjs');
+    writeFileSync(
+      fixture,
+      `import { answersWithSettings, windowTest } from ${JSON.stringify(new URL('./window.mjs', import.meta.url).href)};
+windowTest('no answer for customers', { ...answersWithSettings(), customers: undefined }, async (win) => {
+  await win.waitFor("document.querySelector('#note').textContent === 'Interner Fehler'", 'the note');
+});
+`,
+    );
+    // The parent's NODE_TEST_CONTEXT would make the child report in the parent's wire format.
+    const run = spawnSync(process.execPath, ['--test', fixture], { encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
+    const output = run.stdout + run.stderr;
+    assert.notEqual(run.status, 0, output);
+    assert.match(output, /^\s*no fake answer for customers$/m);
+    assert.match(output, /page error: no fake answer for customers/);
+    assert.match(output, /page console:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

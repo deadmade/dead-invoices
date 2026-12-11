@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { answersWithSettings, windowTest } from './window.mjs';
 
-// Newest first, as Rust returns them; only RE-2026-002 holds "002", and by Nummer RE-2026-001 comes first.
+// Newest first, as Rust returns them; only RE-2026-002 holds "002", and by Nummer RE-2026-001 comes first. As text
+// 01.12. comes before 02.11. and "1.234,50" before "160,00", so a Datum or Betrag sort by text gets them wrong.
 const ENTRIES = [
-  { invoice_number: 'RE-2026-002', invoice_date: '10.12.2026', customer_name: 'Müller GmbH', total: '160,00 €' },
-  { invoice_number: 'RE-2026-001', invoice_date: '01.12.2026', customer_name: 'Braun', total: '1.234,50 €' },
+  { invoice_number: 'RE-2026-002', invoice_date: '01.12.2026', customer_name: 'Müller GmbH', total: '160,00 €' },
+  { invoice_number: 'RE-2026-001', invoice_date: '02.11.2026', customer_name: 'Braun', total: '1.234,50 €' },
 ];
 const PRINTED_DRAFT = {
   customer: { name: 'Müller GmbH', address: 'Hauptstr. 1\n12345 Berlin', customer_number: 'K-1' },
   invoice_number: 'RE-2026-002',
-  invoice_date: '2026-12-10',
-  service_from: '2026-12-10',
+  invoice_date: '2026-12-01',
+  service_from: '2026-12-01',
   service_to: '',
   lines: [{ description: 'Beratung', quantity: '2', unit: 'Std.', unit_price: '80,00' }],
 };
@@ -107,14 +108,38 @@ windowTest(
   },
 );
 
-windowTest('the search filters the rows, and no match says so', withHistory(), async (win) => {
+windowTest(
+  'a failed reload shows the message and none of the last rows',
+  withHistory({ history: [{ value: ENTRIES }, { error: 'Fehler in der Datenbank X' }] }),
+  async (win) => {
+    await openHistory(win);
+    await win.click('#history-close');
+    await historyClosed(win);
+    await openHistory(win);
+    assert.equal(await win.text('#history-msg'), 'Fehler in der Datenbank X');
+    assert.deepEqual(
+      await win.read("['#history-empty', '#history-search', '#history-no-match', '#history-list'].map((s) => document.querySelector(s).hidden)"),
+      [true, true, true, true],
+    );
+  },
+);
+
+windowTest('the search filters on every column, no match says so, and reopening clears it', withHistory(), async (win) => {
   await openHistory(win);
-  await win.type('#history-search', '002');
-  assert.deepEqual(await numbers(win), ['RE-2026-002']);
+  for (const [query, shown] of [['002', ['RE-2026-002']], ['02.11', ['RE-2026-001']], ['müller', ['RE-2026-002']], ['1.234', ['RE-2026-001']]]) {
+    await win.type('#history-search', query);
+    assert.deepEqual(await numbers(win), shown, `search ${query}`);
+  }
   await win.type('#history-search', 'zzz');
   assert.equal(await hidden(win, '#history-no-match'), false);
   assert.equal(await hidden(win, '#history-list'), true);
   await win.type('#history-search', '');
+  assert.deepEqual(await numbers(win), ['RE-2026-002', 'RE-2026-001']);
+  await win.type('#history-search', 'müller');
+  await win.click('#history-close');
+  await historyClosed(win);
+  await openHistory(win);
+  assert.equal(await win.value('#history-search'), '');
   assert.deepEqual(await numbers(win), ['RE-2026-002', 'RE-2026-001']);
 });
 
@@ -138,4 +163,15 @@ windowTest('a column click sorts ascending, a second click descending', withHist
   await win.click(column);
   assert.deepEqual(await numbers(win), ['RE-2026-002', 'RE-2026-001']);
   assert.deepEqual(await sortState(), ['descending', '▼']);
+});
+
+windowTest('Datum and Betrag sort by date and amount, not by text', withHistory(), async (win) => {
+  const column = (key) => `#history-list thead button[data-sort="${key}"]`;
+  await openHistory(win);
+  await win.click(column('invoice_date'));
+  assert.deepEqual(await numbers(win), ['RE-2026-001', 'RE-2026-002'], 'Datum ascending');
+  await win.click(column('total'));
+  assert.deepEqual(await numbers(win), ['RE-2026-002', 'RE-2026-001'], 'Betrag ascending');
+  await win.click(column('total'));
+  assert.deepEqual(await numbers(win), ['RE-2026-001', 'RE-2026-002'], 'Betrag descending');
 });

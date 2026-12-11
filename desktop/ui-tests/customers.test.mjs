@@ -77,3 +77,19 @@ windowTest('leaving the field hides the list', answers, async (win) => {
   await win.key('Tab');
   assert.equal(await listHidden(win), true);
 });
+
+windowTest(
+  'the list shows at most eight customers',
+  {
+    ...answersWithSettings(),
+    customers: { value: Array.from({ length: 9 }, (_, i) => ({ name: `Kunde ${i + 1}`, address: 'Am Markt 3\n80331 München', customer_number: `K-${i + 1}` })) },
+  },
+  async (win) => {
+    await win.waitForCall('preview');
+    await win.type('#customer-name', 'kunde');
+    assert.deepEqual(
+      await win.read("[...document.querySelectorAll('#customer-list:not([hidden]) [role=\"option\"]')].map((o) => o.firstChild.textContent)"),
+      ['Kunde 1', 'Kunde 2', 'Kunde 3', 'Kunde 4', 'Kunde 5', 'Kunde 6', 'Kunde 7', 'Kunde 8'],
+    );
+  },
+);

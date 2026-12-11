@@ -90,17 +90,17 @@ windowTest('leaving the field closes the list', answersWithSettings(), async (wi
 // A long invoice: the Einheit field of line item 13 sits just above the bottom edge of the scrolled form.
 windowTest('near the bottom of a long invoice the list opens fully in view', answersWithSettings(), async (win) => {
   await win.waitForCall('preview');
-  const unit = '[data-field="lines.13.unit"]';
+  const unitField = '[data-field="lines.13.unit"]';
   for (let n = 0; n < 14; n++) await win.type(`[data-field="lines.${n}.description"]`, `Position ${n}`);
   const { gap, more } = await win.read(`{
     const form = document.querySelector('#invoice');
-    const unit = document.querySelector(${JSON.stringify(unit)});
-    form.scrollTop += unit.getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 10;
-    const gap = form.getBoundingClientRect().bottom - unit.getBoundingClientRect().bottom;
+    const field = document.querySelector(${JSON.stringify(unitField)});
+    form.scrollTop += field.getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 10;
+    const gap = form.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom;
     ({ gap, more: form.scrollTop + form.clientHeight < form.scrollHeight });
   }`);
   assert.ok(gap > 0 && gap < 30 && more, `setup: the field sits near the bottom edge with more to scroll (gap ${gap}, more ${more})`);
-  await win.read(`document.querySelector(${JSON.stringify(unit)}).focus({ preventScroll: true }); true`);
+  await win.read(`document.querySelector(${JSON.stringify(unitField)}).focus({ preventScroll: true }); true`);
   assert.deepEqual(await shown(win), UNITS);
   assert.equal(
     await win.read(`{
@@ -116,12 +116,12 @@ windowTest('near the bottom of a long invoice the list opens fully in view', ans
 // Picking from a filtered list that fits must not scroll the form for the full list it closes.
 windowTest('a pick from a filtered list leaves the form where it was', answersWithSettings(), async (win) => {
   await win.waitForCall('preview');
-  const unit = '[data-field="lines.12.unit"]';
+  const unitField = '[data-field="lines.12.unit"]';
   for (let n = 0; n < 14; n++) await win.type(`[data-field="lines.${n}.description"]`, `Position ${n}`);
-  await win.type(unit, 'P');
+  await win.type(unitField, 'P');
   const { before, more } = await win.read(`{
     const form = document.querySelector('#invoice');
-    form.scrollTop += document.querySelector(${JSON.stringify(unit)}).getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 40;
+    form.scrollTop += document.querySelector(${JSON.stringify(unitField)}).getBoundingClientRect().bottom - form.getBoundingClientRect().bottom + 40;
     ({ before: form.scrollTop, more: form.scrollTop + form.clientHeight < form.scrollHeight });
   }`);
   const inView = await win.read(
@@ -130,7 +130,7 @@ windowTest('a pick from a filtered list leaves the form where it was', answersWi
   assert.deepEqual([await shown(win), inView, more], [['Pauschal'], true, true], 'setup: only Pauschal is listed, in view, with more to scroll');
   await win.click('#unit-list [role="option"]');
   assert.deepEqual(
-    [await win.value(unit), await win.read(`document.querySelector('#invoice').scrollTop`)],
+    [await win.value(unitField), await win.read(`document.querySelector('#invoice').scrollTop`)],
     ['Pauschal', before],
     'the pick lands and the form stays where it was',
   );

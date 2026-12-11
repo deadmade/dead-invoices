@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { answersWithSettings, windowTest } from './window.mjs';
 
-const WITHOUT_SETTINGS = { ...answersWithSettings(), load_settings: { value: null } };
+const withoutSettingsAnswers = { ...answersWithSettings(), load_settings: { value: null } };
 
 const settingsOpen = (win) => win.waitFor("document.querySelector('#settings-dialog').open", 'Settings open');
 const settingsClosed = (win) => win.waitFor("!document.querySelector('#settings-dialog').open", 'Settings closed');
@@ -20,7 +20,7 @@ async function saveMarked(win) {
   return win.read("[...document.querySelectorAll('#settings-form .invalid')].map((el) => [el.id, el.parentElement.querySelector('.msg').textContent])");
 }
 
-windowTest('empty required fields are marked and the first is focused', WITHOUT_SETTINGS, async (win) => {
+windowTest('empty required fields are marked and the first is focused', withoutSettingsAnswers, async (win) => {
   await settingsOpen(win);
   assert.deepEqual(await saveMarked(win), [
     ['s-name', 'Bitte Name eingeben'],
@@ -66,7 +66,7 @@ windowTest('payment days must be whole days', answersWithSettings(), async (win)
   assert.deepEqual(await win.calls('save_settings'), []);
 });
 
-windowTest('first save closes the dialog and loads a new Draft', WITHOUT_SETTINGS, async (win) => {
+windowTest('first save closes the dialog and loads a new Draft', withoutSettingsAnswers, async (win) => {
   await settingsOpen(win);
   const typed = { name: 'Erika Muster', street: 'Hauptstr. 1', zip_city: '12345 Berlin', iban: 'DE02120300000000202051', tax_number: '12/345/67890' };
   for (const [id, text] of [['#s-name', typed.name], ['#s-street', typed.street], ['#s-zip-city', typed.zip_city], ['#s-iban', typed.iban], ['#s-tax-number', typed.tax_number]]) {
@@ -105,6 +105,7 @@ windowTest('an untouched invoice number takes the new next number; a typed one s
   await win.type('#s-next-number', 'RE-2026-010');
   await win.click('#s-save');
   await win.waitFor("document.querySelector('#invoice-number').value === 'RE-2026-010'", 'the new next number in the form');
+  await win.waitForCall('preview', (a) => a.draft.invoice_number === 'RE-2026-010');
   await win.type('#invoice-number', 'RE-2026-050');
   await win.click('#open-settings');
   await settingsOpen(win);

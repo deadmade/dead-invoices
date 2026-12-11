@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { answersWithSettings, windowTest } from './window.mjs';
 
-const EMPTY_PREVIEW = { value: { computed: { lines: [], totals: [] }, errors: [], pages: [] } };
+const EMPTY_PREVIEW = answersWithSettings().preview;
 const descriptions = (win) => win.read("[...document.querySelectorAll('#lines textarea')].map((t) => t.value)");
 const withTotal = (label) => ({
   value: { computed: { lines: [{ total: '' }], totals: [{ label, amount: '1,00 €', strong: true }] }, errors: [], pages: [] },
@@ -45,8 +45,30 @@ windowTest('removing a line item drops it and keeps the empty one last', answers
   await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'B');
 });
 
+// Rust skips the cleared line item, so its two computed lines belong to A and C.
 windowTest(
-  'the preview shows line totals and totals rows',
+  'a cleared line item between two others shows no total, and the next one gets its own',
+  {
+    ...answersWithSettings(),
+    preview: { value: { computed: { lines: [{ total: '10,00 €' }, { total: '30,00 €' }], totals: [] }, errors: [], pages: [] } },
+  },
+  async (win) => {
+    await win.waitForCall('preview');
+    await win.type('[data-field="lines.0.description"]', 'A');
+    await win.type('[data-field="lines.1.description"]', 'B');
+    await win.type('[data-field="lines.2.description"]', 'C');
+    await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'A,B,C');
+    await win.type('[data-field="lines.1.description"]', '');
+    await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'A,,C');
+    await win.waitFor(
+      `[...document.querySelectorAll('#lines .total')].map((o) => o.value).join('|') === '10,00 €||30,00 €|'`,
+      'the totals of A and C',
+    );
+  },
+);
+
+windowTest(
+  'the preview shows its pages, line totals and totals rows',
   {
     ...answersWithSettings(),
     preview: [
@@ -55,7 +77,7 @@ windowTest(
         value: {
           computed: { lines: [{ total: '120,00 €' }], totals: [{ label: 'Gesamt', amount: '120,00 €', strong: true }] },
           errors: [],
-          pages: [],
+          pages: ['<svg id="page-1"></svg>', '<svg id="page-2"></svg>'],
         },
       },
     ],
@@ -72,11 +94,12 @@ windowTest(
       await win.read("[...document.querySelectorAll('#totals tr.strong')].map((tr) => [...tr.cells].map((td) => td.textContent))"),
       [['Gesamt', '120,00 €']],
     );
+    assert.deepEqual(await win.read("[...document.querySelectorAll('#preview .page > svg')].map((svg) => svg.id)"), ['page-1', 'page-2']);
   },
 );
 
 windowTest(
-  'preview errors mark their fields and sender errors show the banner',
+  'preview errors mark their fields, one with no field shows as a note, and sender errors show the banner',
   {
     ...answersWithSettings(),
     preview: {
@@ -84,6 +107,8 @@ windowTest(
         computed: { lines: [], totals: [] },
         errors: [
           { field: 'lines.0.quantity', message: 'Menge fehlt' },
+          { field: 'lines.0.quantity', message: 'Menge zu groß' },
+          { field: 'lines.9.unit_price', message: 'Preis fehlt' }, // a line item the form doesn't have
           { field: 'sender.iban', message: 'IBAN fehlt' },
         ],
         pages: [],
@@ -95,22 +120,26 @@ windowTest(
     assert.equal(await win.text('#sender-error-text'), 'IBAN fehlt');
     const quantity = `document.querySelector('[data-field="lines.0.quantity"]')`;
     assert.equal(await win.read(`${quantity}.classList.contains('invalid')`), true);
-    assert.equal(await win.read(`${quantity}.parentElement.querySelector('.msg').textContent`), 'Menge fehlt');
+    assert.equal(await win.read(`${quantity}.parentElement.querySelector('.msg').textContent`), 'Menge fehlt · Menge zu groß');
+    assert.equal(await win.text('#note'), 'Preis fehlt');
+    assert.equal(await win.read("document.querySelector('#note').classList.contains('error')"), true);
   },
 );
 
 windowTest(
-  'a newer preview stays when an older answer lands last',
-  { ...answersWithSettings(), preview: [EMPTY_PREVIEW, { hold: true }, { hold: true }] },
+  'a newer preview stays when an older answer or error lands last',
+  { ...answersWithSettings(), preview: [EMPTY_PREVIEW, { hold: true }, { hold: true }, { hold: true }] },
   async (win) => {
     await win.waitForCall('preview');
-    await win.type('[data-field="lines.0.description"]', 'A');
-    await win.waitForCall('preview', (a) => a.draft.lines[0]?.description === 'A');
-    await win.type('[data-field="lines.0.description"]', 'AB');
-    await win.waitForCall('preview', (a) => a.draft.lines[0]?.description === 'AB');
-    await win.release('preview', 3, withTotal('Neu'));
+    for (const text of ['A', 'AB', 'ABC']) {
+      await win.type('[data-field="lines.0.description"]', text);
+      await win.waitForCall('preview', (a) => a.draft.lines[0]?.description === text);
+    }
+    await win.release('preview', 4, withTotal('Neu'));
     await win.waitFor("document.querySelector('#totals td')?.textContent === 'Neu'", 'the newer preview shown');
     await win.release('preview', 2, withTotal('Alt'));
+    await win.release('preview', 3, { error: 'Bitte X' });
     assert.equal(await win.read("document.querySelector('#totals td').textContent"), 'Neu');
+    assert.equal(await win.text('#note'), '');
   },
 );
