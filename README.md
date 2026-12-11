@@ -110,7 +110,9 @@ Things to know:
 - A transient build failure: "Re-run failed jobs". But if the failed job is `release-please` itself, a re-run finds no
   new release and builds nothing. In that case, and after merging a fix to the workflow, run the `Release` workflow by
   hand with the tag (e.g. `v0.1.0`). It rebuilds that draft from the tagged source. A fix to the source needs a new
-  release; delete the abandoned draft and its tag. A manual run cancelled by a newer push has to be started again.
+  release; delete the abandoned draft but keep its tag, because release-please finds the last release by that tag (without
+  it, the next release PR starts over and lists the whole history again). A manual run cancelled by a newer push has to
+  be started again.
   Never use "Re-run all jobs": release-please would find no new release and skip the build.
 - The repository setting "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General) must
   be on, or release-please cannot open its PR.
