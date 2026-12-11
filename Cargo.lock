@@ -950,7 +950,7 @@ dependencies = [
 
 [[package]]
 name = "dead-invoices"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "invoice-core",
  "serde",
