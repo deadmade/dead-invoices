@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/deadmade/dead-invoices/compare/v0.3.0...v0.4.0) (2026-12-11)
+
+
+### Features
+
+* **invoice-core:** drop the Leistungsdatum from the form, the stored invoice and the PDF ([#22](https://github.com/deadmade/dead-invoices/issues/22)) ([d1e74a4](https://github.com/deadmade/dead-invoices/commit/d1e74a444837c2b61ffba35525d12f2f2f4dce17))
+
+
+### Bug Fixes
+
+* **ui:** keep the printed invoice open after Drucken instead of starting a new one ([#21](https://github.com/deadmade/dead-invoices/issues/21)) ([4e8248b](https://github.com/deadmade/dead-invoices/commit/4e8248b9b8b27028d63b63ed7abec3924649127f))
+* **ui:** let a line item's Beschreibung box grow and shrink with its text ([#19](https://github.com/deadmade/dead-invoices/issues/19)) ([df696f3](https://github.com/deadmade/dead-invoices/commit/df696f3ae32face2e8b59c0004ce04834d8c6196))
+
 ## [0.3.0](https://github.com/deadmade/dead-invoices/compare/v0.2.0...v0.3.0) (2026-12-11)
 
 
