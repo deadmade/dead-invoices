@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/deadmade/dead-invoices/compare/v0.2.0...v0.3.0) (2026-12-11)
+
+
+### Features
+
+* **invoice-core:** redesign the invoice as a calm DIN 5008 letter ([#17](https://github.com/deadmade/dead-invoices/issues/17)) ([a0421a4](https://github.com/deadmade/dead-invoices/commit/a0421a4d8d3cad0a385cd37316e79dfa56543e78))
+
 ## [0.2.0](https://github.com/deadmade/dead-invoices/compare/v0.1.0...v0.2.0) (2026-12-11)
 
 
