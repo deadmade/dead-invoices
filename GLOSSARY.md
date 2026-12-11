@@ -59,3 +59,7 @@ _Avoid_: Preferences, config
 **Settings snapshot**:
 The copy of the **Sender**, **Tax mode**, payment term and logo stored with each **Printed invoice**, so changing **Settings** later doesn't change it.
 _Avoid_: Saved settings, old settings
+
+**Theme** (Design):
+Whether the window is drawn light or dark; kept by the window alone, never in **Settings** or a **Settings snapshot**, and never on the **Invoice** or its PDF.
+_Avoid_: Look, mode, palette, appearance
