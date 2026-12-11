@@ -874,7 +874,7 @@ Expected: `core`, `windows-core` and `windows-build` pass, and the run has an AR
     - `Invalid` → mark the fields and focus the first;
     - `NumberTaken` → `Die Nummer <n> ist schon vergeben. Bitte eine andere eingeben.`;
     - `FileExists` → `await ask("<Datei> gibt es schon. Ersetzen?", "Ersetzen")`, and on yes call again with `overwriteConfirmed: true`;
-    - `Printed` → a short note `Gedruckt: <path>`, plus ` (konnte nicht geöffnet werden)` when `opened` is false. For a new invoice, then start a fresh `new_draft`. When editing, stay on the invoice.
+    - `Printed` → a short note `Gedruckt: <path>`, plus ` (konnte nicht geöffnet werden)` when `opened` is false. Stay on the invoice, now editing it under its trimmed number; `Neue Rechnung` starts the next one.
     - A rejected promise is shown as an error message (D29: a non-German rejection shows as `Interner Fehler`).
 
 - [ ] **Step 3: Style it in `src/style.css`.** Plain system font; form and preview side by side; the preview pages on a grey background at their natural width, scaled to the column.
@@ -886,7 +886,7 @@ Run: `nix-shell --run "cargo tauri dev"` with a fresh data folder (`rm -rf ~/.lo
 2. After filling Settings with next number `2026-004`, the form shows `2026-004` and today's dates.
 3. Typing `6` and `20,00` shows `120,00 €` in the line and in `Rechnungsbetrag`; the preview updates within a second.
 4. `bis` set → the preview shows `Leistungszeitraum`.
-5. Drucken → `Rechnung 2026-004.pdf` on the Desktop opens, the note reads `Gedruckt: …`, and the new form shows `2026-005`.
+5. Drucken → `Rechnung 2026-004.pdf` on the Desktop opens, the note reads `Gedruckt: …`, and the form stays on `2026-004` under `Bearbeitung von Rechnung 2026-004`; Neue Rechnung → the new form shows `2026-005`.
 6. Open Settings, change the phone number and save → the form still shows `2026-005`, and Settings still reads `2026-005`.
 7. Drucken with an empty customer name marks that field and writes nothing.
 8. Settings switched to 19 % → the next preview shows net, VAT and gross.
