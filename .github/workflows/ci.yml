@@ -43,7 +43,7 @@ jobs:
           targets: ${{ matrix.target }}
       - run: cargo install tauri-cli --version ^2.13 --locked
       - run: cargo tauri build --target ${{ matrix.target }} --bundles nsis
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dead-invoices-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
