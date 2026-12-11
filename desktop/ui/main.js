@@ -92,7 +92,10 @@ function lineRow(line, i) {
   };
   input('description', 'textarea').rows = 2;
   input('quantity').inputMode = 'decimal';
-  input('unit').setAttribute('list', 'units');
+  const unit = input('unit');
+  for (const [name, value] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-controls', 'unit-list'], ['aria-expanded', 'false']]) {
+    unit.setAttribute(name, value);
+  }
   input('unit_price').inputMode = 'decimal';
   cell(document.createElement('output')).className = 'total';
   const tools = document.createElement('td');
@@ -185,6 +188,7 @@ $('#invoice').addEventListener('input', (event) => {
   const last = keys.pop();
   keys.reduce((o, k) => o[k], draft)[last] = event.target.value;
   if (path === 'customer.name') showCustomerList();
+  if (last === 'unit' && event.detail !== 'picked') showUnitList(event.target);
   if (keys[0] === 'lines' && keepEmptyLineAtEnd()) {
     const body = $('#lines tbody');
     body.append(lineRow(draft.lines.at(-1), draft.lines.length - 1));
@@ -206,6 +210,90 @@ $('#lines tbody').addEventListener('click', (event) => {
   }
   renderLines();
   schedulePreview();
+});
+
+// ---- Unit suggestions ----
+
+const UNITS = ['Std.', 'Stück', 'Pauschal', 'km'];
+const unitList = $('#unit-list'); // held here: renderLines drops the row the list sits in
+let unitField = null; // the Einheit field the list is open under
+let shownUnits = [];
+let highlightedUnit = -1;
+
+// A unit already in the field shows all units, so he can change it; the WebView's datalist offered only that one.
+function showUnitList(field) {
+  unitField = field;
+  const typed = field.value.trim().toLowerCase();
+  const all = !typed || UNITS.some((u) => u.toLowerCase() === typed);
+  shownUnits = all ? UNITS : UNITS.filter((u) => u.toLowerCase().includes(typed));
+  unitList.replaceChildren(
+    ...shownUnits.map((u, i) => {
+      const option = Object.assign(document.createElement('span'), { id: `unit-${i}`, textContent: u });
+      option.setAttribute('role', 'option');
+      return option;
+    }),
+  );
+  field.parentElement.append(unitList);
+  unitList.hidden = !shownUnits.length;
+  // Near the bottom of the scrolled form the list would open out of view; the native popup never did.
+  if (!unitList.hidden) unitList.scrollIntoView({ block: 'nearest' });
+  field.setAttribute('aria-expanded', String(shownUnits.length > 0));
+  highlightUnit(-1);
+}
+
+function hideUnitList() {
+  shownUnits = [];
+  unitList.hidden = true;
+  unitField?.setAttribute('aria-expanded', 'false');
+  highlightUnit(-1);
+}
+
+function highlightUnit(i) {
+  highlightedUnit = i;
+  for (const option of unitList.children) option.setAttribute('aria-selected', String(option.id === `unit-${i}`));
+  if (i < 0) unitField?.removeAttribute('aria-activedescendant');
+  else unitField.setAttribute('aria-activedescendant', `unit-${i}`);
+}
+
+function pickUnit(i) {
+  unitField.value = shownUnits[i];
+  // The form's input handler writes the draft; 'picked' keeps it from reopening (and scrolling to) the list.
+  unitField.dispatchEvent(new CustomEvent('input', { bubbles: true, detail: 'picked' }));
+  hideUnitList();
+}
+
+const isUnitField = (el) => el.dataset.field?.endsWith('.unit');
+
+$('#lines tbody').addEventListener('focusin', (event) => {
+  if (isUnitField(event.target)) showUnitList(event.target);
+});
+
+$('#lines tbody').addEventListener('focusout', (event) => {
+  if (isUnitField(event.target)) hideUnitList();
+});
+
+// A click into the focused field opens the list again after a pick or Escape.
+$('#lines tbody').addEventListener('click', (event) => {
+  if (isUnitField(event.target) && unitList.hidden) showUnitList(event.target);
+});
+
+$('#lines tbody').addEventListener('keydown', (event) => {
+  if (!isUnitField(event.target) || !shownUnits.length) return;
+  const count = shownUnits.length;
+  if (event.key === 'ArrowDown') highlightUnit((highlightedUnit + 1) % count);
+  else if (event.key === 'ArrowUp') highlightUnit(highlightedUnit <= 0 ? count - 1 : highlightedUnit - 1);
+  else if (event.key === 'Escape') hideUnitList();
+  else if (event.key === 'Enter' && highlightedUnit >= 0) pickUnit(highlightedUnit);
+  else return;
+  event.preventDefault();
+});
+
+// Keeps the focus in the unit field, so its blur doesn't hide the list before the click lands.
+unitList.addEventListener('mousedown', (event) => event.preventDefault());
+
+unitList.addEventListener('click', (event) => {
+  const option = event.target.closest('[role="option"]');
+  if (option) pickUnit(Number(option.id.slice('unit-'.length)));
 });
 
 $('#add-line').addEventListener('click', () => {

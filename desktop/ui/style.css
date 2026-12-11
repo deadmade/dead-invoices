@@ -111,12 +111,14 @@ label[hidden] {
   display: none;
 }
 
-/* The customer list lies over the fields below, at its place in the flow: directly under the name field. */
-label:has(> #customer-list) {
+/* The customer and unit lists lie over the fields below, at their place in the flow: directly under their field. */
+label:has(> #customer-list),
+td:has(> #unit-list) {
   position: relative;
 }
 
-#customer-list {
+#customer-list,
+#unit-list {
   display: block; /* a block's static position is below the field, not beside it */
   position: absolute;
   left: 0;
@@ -129,21 +131,31 @@ label:has(> #customer-list) {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
-#customer-list[hidden] {
+/* The Einheit column is narrower than "Pauschal": the list grows to its widest unit. */
+#unit-list {
+  right: auto;
+  min-width: 100%;
+}
+
+#customer-list[hidden],
+#unit-list[hidden] {
   display: none;
 }
 
-#customer-list > span {
+#customer-list > span,
+#unit-list > span {
   display: block;
   padding: 0.3em 0.5em;
   cursor: default;
 }
 
-#customer-list > span:hover {
+#customer-list > span:hover,
+#unit-list > span:hover {
   background: #f0f0f0;
 }
 
-#customer-list > span[aria-selected="true"] {
+#customer-list > span[aria-selected="true"],
+#unit-list > span[aria-selected="true"] {
   background: #e3ecf9;
 }
 
