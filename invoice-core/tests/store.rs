@@ -30,7 +30,6 @@ fn printed_for(n: &str, printed_at: &str, name: &str, address: &str) -> PrintedI
         customer: Customer {
             name: name.into(),
             address: address.into(),
-            customer_number: String::new(),
         },
         invoice_number: n.into(),
         invoice_date: "2026-12-10".into(),
@@ -217,7 +216,6 @@ fn customers_are_unique_by_name_with_newest_address() {
     let customer = |name: &str, address: &str| Customer {
         name: name.into(),
         address: address.into(),
-        customer_number: String::new(),
     };
     assert_eq!(
         store.customers(),

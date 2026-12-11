@@ -13,7 +13,7 @@ The person or business issuing every **Invoice**: name, address, contact, tax nu
 _Avoid_: Company, user, issuer
 
 **Customer** (Kunde / Rechnungsempfänger):
-The person or organization an **Invoice** is addressed to, with an optional customer number.
+The person or organization an **Invoice** is addressed to.
 _Avoid_: Client, recipient, buyer
 
 **Line item** (Position):

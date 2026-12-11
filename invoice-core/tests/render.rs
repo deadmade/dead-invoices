@@ -23,7 +23,6 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
         customer: Customer {
             name: "Jugendverein Musterdorf".into(),
             address: "Frau Erika Beispiel\nHauptstr. 1\n79100 Freiburg".into(),
-            customer_number: "1042".into(),
         },
         invoice_number: "2026-003".into(),
         invoice_date: "2026-12-10".into(),
@@ -98,7 +97,6 @@ fn writes_check_samples() {
     long_values.lines[1].unit_price = "1.120,00 €".into();
     let mut no_email = sample(TaxMode::SmallBusiness, 1);
     no_email.sender.email = String::new();
-    no_email.customer.customer_number = String::new();
     let with_logo = ComputedInvoice {
         has_logo: true,
         ..small.clone()

@@ -76,7 +76,7 @@ PRINT = """const [number, date, name, price, done] = arguments;
 const { invoke } = window.__TAURI__.core;
 invoke('new_draft').then((draft) => invoke('print_invoice', {
   draft: { ...draft, invoice_number: number, invoice_date: date, service_from: date, service_to: '',
-           customer: { name, address: 'Weg 2\\n12345 Ort', customer_number: '' },
+           customer: { name, address: 'Weg 2\\n12345 Ort' },
            lines: [{ description: 'Arbeit', quantity: '1', unit: 'Std.', unit_price: price }] },
   editing: null, overwriteConfirmed: false,
 })).then((reply) => done(reply.kind), (e) => done('error: ' + e));"""

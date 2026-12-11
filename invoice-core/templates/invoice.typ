@@ -87,13 +87,11 @@
   )))
 }
 
-// Info block: label/value pairs; empty rows are left out.
-#let info-rows = {
-  let rows = (("Rechnungsnummer", text(weight: "bold", inv.invoice_number)),)
-  if inv.customer.customer_number != "" { rows.push(("Kundennummer", inv.customer.customer_number)) }
-  rows.push(("Rechnungsdatum", inv.invoice_date))
-  rows
-}
+// Info block: label/value pairs.
+#let info-rows = (
+  ("Rechnungsnummer", text(weight: "bold", inv.invoice_number)),
+  ("Rechnungsdatum", inv.invoice_date),
+)
 
 // First page head. Origin is the top-left margin corner (25 mm, 20 mm).
 #block(width: 100%, height: 73mm, {

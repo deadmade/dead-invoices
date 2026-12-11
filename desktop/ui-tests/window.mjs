@@ -149,7 +149,7 @@ export function answersWithSettings() {
     customers: { value: [] },
     new_draft: {
       value: {
-        customer: { name: '', address: '', customer_number: '' },
+        customer: { name: '', address: '' },
         invoice_number: 'RE-2026-001',
         invoice_date: '2026-12-11',
         lines: [],

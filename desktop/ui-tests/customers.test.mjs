@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { answersWithSettings, windowTest } from './window.mjs';
 
 const CUSTOMERS = [
-  { name: 'Müller GmbH', address: 'Hauptstr. 1\n12345 Berlin', customer_number: 'K-1' },
-  { name: 'Meyer AG', address: 'Ringstr. 5\n50667 Köln', customer_number: 'K-2' },
-  { name: 'Braun', address: 'Am Markt 3\n80331 München', customer_number: 'K-3' },
+  { name: 'Müller GmbH', address: 'Hauptstr. 1\n12345 Berlin' },
+  { name: 'Meyer AG', address: 'Ringstr. 5\n50667 Köln' },
+  { name: 'Braun', address: 'Am Markt 3\n80331 München' },
 ];
 const answers = { ...answersWithSettings(), customers: { value: CUSTOMERS } };
 
@@ -16,7 +16,7 @@ async function typeM(win) {
 
 const listHidden = (win) => win.read("document.querySelector('#customer-list').hidden");
 const activeOption = (win) => win.read("document.querySelector('#customer-name').getAttribute('aria-activedescendant')");
-const fields = (win) => win.read("['#customer-name', '#customer-address', '#customer-number'].map((s) => document.querySelector(s).value)");
+const fields = (win) => win.read("['#customer-name', '#customer-address'].map((s) => document.querySelector(s).value)");
 const customerSent = (win, customer) => win.waitForCall('preview', (a) => a.draft.customer.name === customer.name);
 
 windowTest('typing part of a name lists the matching customers', answers, async (win) => {
@@ -44,11 +44,11 @@ windowTest('ArrowDown and ArrowUp move the highlight and wrap', answers, async (
   assert.equal(await activeOption(win), 'customer-2');
 });
 
-windowTest('Enter picks the highlighted customer into all three fields', answers, async (win) => {
+windowTest('Enter picks the highlighted customer into both fields', answers, async (win) => {
   await typeM(win);
   await win.key('ArrowDown');
   await win.key('Enter');
-  assert.deepEqual(await fields(win), ['Müller GmbH', 'Hauptstr. 1\n12345 Berlin', 'K-1']);
+  assert.deepEqual(await fields(win), ['Müller GmbH', 'Hauptstr. 1\n12345 Berlin']);
   assert.equal(await listHidden(win), true);
   const { args } = await customerSent(win, CUSTOMERS[0]);
   assert.deepEqual(args.draft.customer, CUSTOMERS[0]);
@@ -66,7 +66,7 @@ windowTest('Escape closes the list and keeps the text', answers, async (win) => 
 windowTest('a click on an entry picks it', answers, async (win) => {
   await typeM(win);
   await win.click('#customer-1');
-  assert.deepEqual(await fields(win), ['Meyer AG', 'Ringstr. 5\n50667 Köln', 'K-2']);
+  assert.deepEqual(await fields(win), ['Meyer AG', 'Ringstr. 5\n50667 Köln']);
   const { args } = await customerSent(win, CUSTOMERS[1]);
   assert.deepEqual(args.draft.customer, CUSTOMERS[1]);
 });
@@ -82,7 +82,7 @@ windowTest(
   'the list shows at most eight customers',
   {
     ...answersWithSettings(),
-    customers: { value: Array.from({ length: 9 }, (_, i) => ({ name: `Kunde ${i + 1}`, address: 'Am Markt 3\n80331 München', customer_number: `K-${i + 1}` })) },
+    customers: { value: Array.from({ length: 9 }, (_, i) => ({ name: `Kunde ${i + 1}`, address: 'Am Markt 3\n80331 München' })) },
   },
   async (win) => {
     await win.waitForCall('preview');

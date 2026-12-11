@@ -32,12 +32,12 @@ words() {
     }'
 }
 
-# Words: both tax modes, page numbers, optional rows.
-for w in "Rechnung 2026-003" Rechnungsnummer Kundennummer Rechnungsdatum Betrag "Gemäß § 19 UStG" \
+# Words: both tax modes, page numbers, the info block.
+for w in "Rechnung 2026-003" Rechnungsnummer Rechnungsdatum Betrag "Gemäß § 19 UStG" \
   "Bitte überweisen Sie" "Vielen Dank für Ihren Auftrag!" Steuernummer IBAN; do
   check "small-business has '$w'" "has small-business '$w'"
 done
-for w in Netto Seite; do check "small-business lacks '$w'" "! has small-business '$w'"; done
+for w in Netto Seite Kundennummer; do check "small-business lacks '$w'" "! has small-business '$w'"; done
 for w in Netto "19 % Umsatzsteuer" "Gesamt (brutto)"; do check "vat19 has '$w'" "has vat19 '$w'"; done
 check "vat19 lacks '§ 19'" "! has vat19 '§ 19'"
 for w in "Seite 1 von 2" "Seite 2 von 2"; do check "long has '$w'" "has long '$w'"; done
@@ -46,7 +46,6 @@ for w in Beschreibung IBAN; do check "long page 2 has '$w'" "text long -f 2 -l 2
 check "long page 2 has the running head" "words long | awk '
   \$1 == 2 && \$6 == \"Rechnung\" && \$3 < 56.7 { n++ } END { exit !n }'"
 for w in Tel.; do check "no-email has '$w'" "has no-email '$w'"; done
-check "no-email lacks 'Kundennummer'" "! has no-email Kundennummer"
 check "no-email has no line starting or ending with '·'" \
   "! text no-email | sed 's/^[[:space:]]*//; s/[[:space:]]*\$//' | grep -E '^·|·\$' >/dev/null"
 
