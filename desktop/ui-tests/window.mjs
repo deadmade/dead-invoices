@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { accessSync, constants, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { after, test } from 'node:test';
+import { after, before, test } from 'node:test';
 
 const FAKE = readFileSync(new URL('./fake-tauri.js', import.meta.url), 'utf8');
 const PAGE = new URL('../ui/index.html', import.meta.url).href;
@@ -42,13 +42,12 @@ function findBrowser() {
   throw new Error('no chromium or google-chrome on PATH');
 }
 
-let browser; // started on first use, once per test-file process
+let browser; // one per test-file process, started before its tests
 
 function startBrowser() {
   const bin = findBrowser();
   const profile = mkdtempSync(join(tmpdir(), 'dead-invoices-ui-'));
-  // As Puppeteer starts it: no keyring lookup over D-Bus and no first-run or background network work, which can stall
-  // a start on a CI runner for half a minute.
+  // As Puppeteer starts it: no keyring lookup over D-Bus, no first-run or background network work.
   const quiet = ['--password-store=basic', '--use-mock-keychain', '--no-first-run', '--disable-background-networking'];
   const args = ['--headless', '--no-sandbox', '--disable-gpu', ...quiet, '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--window-size=1280,860', 'about:blank'];
   const child = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
@@ -91,21 +90,27 @@ function startBrowser() {
     }
   });
 
-  function send(method, params = {}, sessionId) {
+  function send(method, params = {}, sessionId, timeout = 5000) {
     if (gone) return Promise.reject(gone);
     const id = nextId++;
     child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new Error(`${method} got no reply within 5 s; chromium's stderr: ${stderrTail || '(empty)'}`));
-      }, 5000);
+        reject(new Error(`${method} got no reply within ${timeout / 1000} s; chromium's stderr: ${stderrTail || '(empty)'}`));
+      }, timeout);
       pending.set(id, { method, resolve, reject, timer });
     });
   }
 
   return { send, sessions, child, exited, profile };
 }
+
+// Chromium's first start on a fresh machine (a CI runner's cold disk) took 10–25 s: wait for it here, not in the first test.
+before(async () => {
+  browser = startBrowser();
+  await browser.send('Browser.getVersion', {}, undefined, 60000);
+}, { timeout: 65000 });
 
 after(async () => {
   if (!browser) return;
@@ -161,7 +166,6 @@ export function answersWithSettings() {
 // systemTheme: 'light' or 'dark', the Windows setting the window starts under. beforeLoad: a script that runs on
 // each new document before the page's own, after the fake (again on a reload, so guard any storage it seeds).
 export async function openWindow(answers, { systemTheme, beforeLoad = '' } = {}) {
-  browser ??= startBrowser();
   const { send, sessions } = browser;
   const log = [];
   const pageErrors = [];
