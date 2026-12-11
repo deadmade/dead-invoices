@@ -7,7 +7,7 @@ use invoice_core::invoice::*;
     assert_eq!(parse_amount("1.234"), Ok(123400));
     assert_eq!(parse_amount("0.50"), Ok(50));
     assert_eq!(parse_amount(" 20 € "), Ok(2000));
-    for bad in ["", "-5", "abc", "1,234", "2,,0", "0.125", ".5", "99999999999999999999"] { assert!(parse_amount(bad).is_err(), "{bad}"); }
+    for bad in ["", "-5", "abc", "1,234", "2,,0", "0.125", ".5", "1234.567", "99999999999999999999"] { assert!(parse_amount(bad).is_err(), "{bad}"); }
 }
 #[test] fn quantities_parse_to_hundredths() {
     assert_eq!(parse_quantity("6"), Ok(600));
@@ -80,6 +80,7 @@ fn printed(n: &str, date: &str) -> PrintedInvoice {
     assert_eq!(c.totals, vec![TotalRow { label: "Rechnungsbetrag".into(), amount: "120,00 €".into(), strong: true }]);
     assert_eq!(c.gross_cents, 12000);
     assert_eq!(c.tax_note.as_deref(), Some("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung)."));
+    assert_eq!(c.service_text, "Leistungsdatum: 20.10.2026");
 }
 #[test] fn vat19_net_plus_vat_is_gross() {
     let (c, _) = compute(&draft(&[("Miete", "1", "Stück", "120,00")]), &snapshot(TaxMode::Vat19));
@@ -129,5 +130,11 @@ fn printed(n: &str, date: &str) -> PrintedInvoice {
 #[test] fn history_entries_read_the_stored_totals() {
     let mut p = printed("2026-001", "2026-01-05");
     p.computed.totals = vec![TotalRow { label: "Rechnungsbetrag".into(), amount: "99,99 €".into(), strong: true }];
-    assert_eq!(p.summary().total, "99,99 €"); // not recomputed from the draft
+    let entry = HistoryEntry {
+        invoice_number: "2026-001".into(),
+        invoice_date: "05.01.2026".into(),
+        customer_name: "CRA-Team".into(),
+        total: "99,99 €".into(), // not recomputed from the draft
+    };
+    assert_eq!(p.summary(), entry);
 }

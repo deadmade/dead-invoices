@@ -42,7 +42,7 @@ fn current_settings(store: &Store) -> Result<Settings, String> {
     store.settings()?.ok_or_else(|| "Bitte zuerst die Einstellungen ausfüllen.".to_string())
 }
 
-fn printed(store: &Store, invoice_number: &str) -> Result<PrintedInvoice, String> {
+fn require_printed(store: &Store, invoice_number: &str) -> Result<PrintedInvoice, String> {
     store.printed_invoice(invoice_number)?.ok_or_else(|| format!("Die Rechnung {invoice_number} gibt es nicht mehr."))
 }
 
@@ -132,12 +132,12 @@ async fn history(state: State<'_, AppState>) -> Result<Vec<HistoryEntry>, String
 
 #[tauri::command]
 async fn load_printed_invoice(state: State<'_, AppState>, invoice_number: String) -> Result<Draft, String> {
-    Ok(printed(&state.store, &invoice_number)?.draft)
+    Ok(require_printed(&state.store, &invoice_number)?.draft)
 }
 
 #[tauri::command]
 async fn copy_printed_invoice(state: State<'_, AppState>, invoice_number: String) -> Result<Draft, String> {
-    let from = printed(&state.store, &invoice_number)?;
+    let from = require_printed(&state.store, &invoice_number)?;
     Ok(invoice_core::invoice::copy_draft(&from, &current_settings(&state.store)?, today()))
 }
 

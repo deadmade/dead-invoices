@@ -14,11 +14,8 @@ let dialogSettings = null; // the Settings loaded when the dialog opened
 let dialogNextNumber = ''; // next_invoice_number as the dialog loaded it, before the form edits dialogSettings
 let settingsRequired = false; // no Settings saved yet: the dialog can't be dismissed
 
-// The first words of every message core/src and src-tauri/src send; anything else (serde, Tauri, OS) is an internal error (D29).
-const APP_MESSAGES = [
-  'Bitte ', 'Betrag ', 'Das Logo ', 'Der Ordner ', 'Der Speicherort ', 'Die Datenbank ', 'Die Nummer ', 'Die PDF ',
-  'Die Rechnung ', 'Ende liegt ', 'Fehler in der Datenbank ', 'Mindestens ', 'Ungültiger Betrag', 'Ungültiges Datum',
-];
+// The first words of every message a command can reject with; anything else (serde, Tauri, OS) is an internal error (D29).
+const APP_MESSAGES = ['Bitte ', 'Das Logo ', 'Der Speicherort ', 'Die PDF ', 'Die Rechnung ', 'Fehler in der Datenbank '];
 
 function errorText(error) {
   const text = String(error);
@@ -249,7 +246,7 @@ $('#new-invoice').addEventListener('click', () => {
 $('#print').addEventListener('click', async () => {
   if (!draft) return;
   // The reply decides on `editing` and the form, so nothing may load another draft meanwhile.
-  const buttons = ['#print', '#history', '#new-invoice', '#open-settings', '#sender-settings'].map($);
+  const buttons = ['#print', '#open-history', '#new-invoice', '#open-settings', '#sender-settings'].map($);
   for (const b of buttons) b.disabled = true;
   showNote('');
   const sent = sentDraft();
@@ -317,7 +314,7 @@ async function showHistory() {
   $('#history-list tbody').replaceChildren(...entries.map(historyRow));
 }
 
-$('#history').addEventListener('click', async () => {
+$('#open-history').addEventListener('click', async () => {
   $('#history-msg').textContent = '';
   await showHistory();
   $('#history-dialog').showModal();
