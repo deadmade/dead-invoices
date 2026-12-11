@@ -249,7 +249,7 @@ $('#new-invoice').addEventListener('click', () => {
 $('#print').addEventListener('click', async () => {
   if (!draft) return;
   // The reply decides on `editing` and the form, so nothing may load another draft meanwhile.
-  const buttons = ['#print', '#history', '#new-invoice', '#open-settings'].map($);
+  const buttons = ['#print', '#history', '#new-invoice', '#open-settings', '#sender-settings'].map($);
   for (const b of buttons) b.disabled = true;
   showNote('');
   const sent = sentDraft();
@@ -521,6 +521,7 @@ $('#settings-dialog').addEventListener('close', () => {
 $('#s-cancel').addEventListener('click', () => $('#settings-dialog').close());
 
 $('#s-pick-folder').addEventListener('click', async () => {
+  $('#settings-msg').textContent = '';
   try {
     dialogSettings.output_folder = (await invoke('pick_folder')) ?? dialogSettings.output_folder;
     showFolderAndLogo();
@@ -535,6 +536,7 @@ $('#s-desktop').addEventListener('click', () => {
 });
 
 $('#s-pick-logo').addEventListener('click', async () => {
+  $('#settings-msg').textContent = '';
   try {
     dialogSettings.logo_name = (await invoke('pick_logo')) ?? dialogSettings.logo_name;
     showFolderAndLogo();
