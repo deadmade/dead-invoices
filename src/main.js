@@ -8,7 +8,10 @@ let previewTimer;
 let previewSent = 0;
 let previewShown = 0;
 let customers = []; // the name suggestions, from customers()
+let shownCustomers = []; // the customers in the list under the name field
+let highlighted = -1; // index in shownCustomers of the entry ArrowDown/ArrowUp marked
 let dialogSettings = null; // the Settings loaded when the dialog opened
+let dialogNextNumber = ''; // next_invoice_number as the dialog loaded it, before the form edits dialogSettings
 let settingsRequired = false; // no Settings saved yet: the dialog can't be dismissed
 
 // The first words of every message core/src and src-tauri/src send; anything else (serde, Tauri, OS) is an internal error (D29).
@@ -184,7 +187,7 @@ $('#invoice').addEventListener('input', (event) => {
   const keys = path.split('.');
   const last = keys.pop();
   keys.reduce((o, k) => o[k], draft)[last] = event.target.value;
-  if (path === 'customer.name') fillCustomer();
+  if (path === 'customer.name') showCustomerList();
   if (keys[0] === 'lines' && keepEmptyLineAtEnd()) {
     const body = $('#lines tbody');
     body.append(lineRow(draft.lines.at(-1), draft.lines.length - 1));
@@ -246,7 +249,7 @@ $('#new-invoice').addEventListener('click', () => {
 $('#print').addEventListener('click', async () => {
   if (!draft) return;
   // The reply decides on `editing` and the form, so nothing may load another draft meanwhile.
-  const buttons = ['#print', '#history', '#new-invoice'].map($);
+  const buttons = ['#print', '#history', '#new-invoice', '#open-settings'].map($);
   for (const b of buttons) b.disabled = true;
   showNote('');
   const sent = sentDraft();
@@ -350,22 +353,70 @@ async function loadCustomers() {
     customers = await invoke('customers');
   } catch (error) {
     showError(error);
-    return;
   }
-  $('#customer-names').replaceChildren(...customers.map((c) => Object.assign(document.createElement('option'), { value: c.name })));
 }
 
-// A known name fills in the address and customer number, but only where they are still empty.
-function fillCustomer() {
-  const name = draft.customer.name.toLowerCase();
-  const known = customers.find((c) => c.name.toLowerCase() === name);
-  if (!known) return;
-  for (const key of ['address', 'customer_number']) {
-    if (draft.customer[key].trim()) continue;
-    draft.customer[key] = known[key];
-    $(`#invoice [data-field="customer.${key}"]`).value = known[key];
-  }
+// Typing only suggests; a customer's address and number reach the draft only when he picks the entry.
+function showCustomerList() {
+  const typed = $('#customer-name').value.trim().toLowerCase();
+  shownCustomers = draft && typed ? customers.filter((c) => c.name.toLowerCase().includes(typed)).slice(0, 8) : [];
+  $('#customer-list').replaceChildren(
+    ...shownCustomers.map((c, i) => {
+      const option = Object.assign(document.createElement('span'), { id: `customer-${i}`, textContent: c.name });
+      option.setAttribute('role', 'option');
+      option.append(Object.assign(document.createElement('small'), { textContent: c.address.split('\n')[0] }));
+      return option;
+    }),
+  );
+  $('#customer-list').hidden = !shownCustomers.length;
+  $('#customer-name').setAttribute('aria-expanded', String(shownCustomers.length > 0));
+  highlightCustomer(-1);
 }
+
+function hideCustomerList() {
+  shownCustomers = [];
+  $('#customer-list').hidden = true;
+  $('#customer-name').setAttribute('aria-expanded', 'false');
+  highlightCustomer(-1);
+}
+
+function highlightCustomer(i) {
+  highlighted = i;
+  for (const option of $('#customer-list').children) option.setAttribute('aria-selected', String(option.id === `customer-${i}`));
+  if (i < 0) $('#customer-name').removeAttribute('aria-activedescendant');
+  else $('#customer-name').setAttribute('aria-activedescendant', `customer-${i}`);
+}
+
+// He chose the customer, so all three fields take its values, replacing what is there.
+function pickCustomer(i) {
+  const { name, address, customer_number } = shownCustomers[i];
+  draft.customer = { name, address, customer_number };
+  for (const key of ['name', 'address', 'customer_number']) $(`#invoice [data-field="customer.${key}"]`).value = draft.customer[key];
+  hideCustomerList();
+  schedulePreview();
+}
+
+$('#customer-name').addEventListener('focus', showCustomerList);
+$('#customer-name').addEventListener('blur', hideCustomerList);
+
+$('#customer-name').addEventListener('keydown', (event) => {
+  if (!shownCustomers.length) return;
+  const count = shownCustomers.length;
+  if (event.key === 'ArrowDown') highlightCustomer((highlighted + 1) % count);
+  else if (event.key === 'ArrowUp') highlightCustomer(highlighted <= 0 ? count - 1 : highlighted - 1);
+  else if (event.key === 'Escape') hideCustomerList();
+  else if (event.key === 'Enter' && highlighted >= 0) pickCustomer(highlighted);
+  else return;
+  event.preventDefault();
+});
+
+// Keeps the focus in the name field, so its blur doesn't hide the list before the click lands.
+$('#customer-list').addEventListener('mousedown', (event) => event.preventDefault());
+
+$('#customer-list').addEventListener('click', (event) => {
+  const option = event.target.closest('[role="option"]');
+  if (option) pickCustomer(Number(option.id.slice('customer-'.length)));
+});
 
 // ---- Einstellungen ----
 
@@ -391,6 +442,7 @@ async function openSettings() {
     output_folder: null,
     logo_name: null,
   };
+  dialogNextNumber = dialogSettings.next_invoice_number;
   for (const el of $$('#settings-form [data-key]')) el.value = dialogSettings.sender[el.dataset.key] ?? '';
   $(`#settings-form [name="tax_mode"][value="${dialogSettings.tax_mode}"]`).checked = true;
   $('#s-next-number').value = dialogSettings.next_invoice_number;
@@ -449,7 +501,8 @@ $('#settings-form').addEventListener('submit', async (event) => {
     await newInvoice();
     return;
   }
-  if (editing === null) {
+  // A number he typed stays; an untouched form takes the new next number.
+  if (editing === null && draft.invoice_number === dialogNextNumber) {
     draft.invoice_number = settings.next_invoice_number;
     $('#invoice-number').value = settings.next_invoice_number;
   }

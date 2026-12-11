@@ -27,10 +27,11 @@
         <fieldset>
           <legend>Kunde</legend>
           <label>Name
-            <input id="customer-name" data-field="customer.name" list="customer-names">
+            <input id="customer-name" data-field="customer.name" role="combobox" aria-autocomplete="list"
+              aria-controls="customer-list" aria-expanded="false">
+            <span id="customer-list" role="listbox" aria-label="Bekannte Kunden" hidden></span>
             <small class="msg"></small>
           </label>
-          <datalist id="customer-names"></datalist>
           <label>Anschrift
             <textarea id="customer-address" data-field="customer.address" rows="3"></textarea>
             <small class="msg"></small>
