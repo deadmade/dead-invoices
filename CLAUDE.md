@@ -34,3 +34,5 @@ Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a
 - The repo must stay public: `latest.json` links the installers through api.github.com, which the installed app fetches without a token.
 - His sample invoices contain personal data and stay outside the repo.
 - Commits follow Conventional Commits (`type(scope): one sentence`, scopes `invoice-core`, `desktop`, `ui`, `nix`, `release`, `deps`) and carry no co-author lines. PRs are squash-merged with a Conventional title, which `pr-title.yml` checks.
+- CI runs only on PRs and on `main`, and skips changes to docs and tooling files (`paths-ignore` in `ci.yml`). Its caches are saved only from `main`, and the release build restores them.
+- CI and `release.yml` download a pinned, prebuilt tauri-cli (`TAURI_CLI_VERSION` plus one SHA-256 per target, in both files). Dependabot doesn't bump it: when the `tauri` crate moves to a new minor version, bump all three by hand. CI fails until they match.

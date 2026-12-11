@@ -55,16 +55,22 @@ jobs:
     permissions:
       contents: write
     strategy:
-      # One at a time, so the two jobs never race on the release or on latest.json.
-      max-parallel: 1
+      # Both targets build at once. tauri-action merges latest.json, but it deletes the old file before
+      # uploading the merged one, so two jobs finishing within seconds can drop a platform. publish then
+      # fails and leaves a draft: rebuild it with workflow_dispatch and its tag.
       fail-fast: false
       matrix:
         include:
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
+            tauri-cli-sha256: ef6f7ff4f6ebb97a70168318f50211d1d01b28741290f2a5ffc86cb671ee0174
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            tauri-cli-sha256: bc23ef46bd4fa12d8492a7b47c671b3da91aaff1599d127a39782d6fbd87d154
     runs-on: ${{ matrix.os }}
+    env:
+      # Keep in step with ci.yml (version and both hashes).
+      TAURI_CLI_VERSION: 2.13.0
     steps:
       # The tagged source, also when a fixed workflow rebuilds a draft.
       - uses: actions/checkout@v7
@@ -73,7 +79,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: cargo install tauri-cli --version ^2.13 --locked
+      # Restores the dependencies main's CI built; never saves. Same inputs as ci.yml's windows-build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tauri-release
+          cache-bin: false
+          save-if: false
+      # Inline, not a local action: a rebuild of an older tag checks out that tag's files.
+      - name: Install the prebuilt tauri-cli
+        shell: pwsh
+        env:
+          HOST: ${{ matrix.target }}
+          SHA256: ${{ matrix.tauri-cli-sha256 }}
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $zip = Join-Path $env:RUNNER_TEMP cargo-tauri.zip
+          $dir = Join-Path $env:RUNNER_TEMP cargo-tauri
+          Invoke-WebRequest -MaximumRetryCount 3 -OutFile $zip -Uri "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$env:TAURI_CLI_VERSION/cargo-tauri-$env:HOST.zip"
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:SHA256) { throw "cargo-tauri-$env:HOST.zip: SHA-256 mismatch" }
+          Expand-Archive $zip -DestinationPath $dir -Force
+          Add-Content $env:GITHUB_PATH $dir
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
