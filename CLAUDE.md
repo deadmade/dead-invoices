@@ -11,6 +11,7 @@ Code, comments and docs are in English. The window, its error texts and the PDF 
 ## Commands (the dev machine is NixOS)
 
 - Core tests: `nix develop -c cargo test -p invoice-core`.
+- Window tests: `nix develop .#ui -c node --test 'desktop/ui-tests/*.test.mjs'` runs them in headless Chromium against a fake Rust side. Add `--test-name-pattern=<text>` to run some.
 - CI fails on unformatted code (Rust 2024 style, `rustfmt.toml`): run `nix develop -c cargo fmt --all` before committing.
 - The desktop crate only builds inside `nix develop` (webkit2gtk-4.1 comes from `flake.nix`): `nix develop -c cargo build -p dead-invoices`. The flake only sees files git tracks.
 - If a build in the dev shell fails with exit 254 in a deleted temp dir, sccache's server kept an old `TMPDIR`: run `sccache --stop-server` and build again.
@@ -25,13 +26,14 @@ Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a
 - Each scratch `CARGO_TARGET_DIR` holds several GB (the debug binary alone is ~900 MB): reuse one and delete it when done. Parallel reviewer builds once filled the disk.
 - Native pickers and the startup error dialog can't be driven. Mark them not run.
 - WebDriver's element click does nothing on controls inside a modal `<dialog>` (Settings) under xvfb. Click them from JS (`execute/sync` with `el.click()`) instead. Sending keys there (`element/{id}/value`) does work. `docs/features/small-business-tax-id-required/check.py` is a working example; its `run-check.sh <binary> [check.py]` runs any such check (the Verlauf one is `docs/features/verlauf-search-sort/check.py`).
-- For window-only behaviour, skip the build: inline `index.html`, `style.css`, `theme.js` and `main.js` into one page with a stubbed `window.__TAURI__.core.invoke` (`load_settings`, `new_draft`, `customers`, `preview`), serve it on 127.0.0.1 and drive it in a Chromium preview, which matches WebView2 better than WebKitGTK. A native `<datalist>`/`<select>` popup isn't in the DOM, so it can't be checked there either. `dispatchEvent` never moves focus: test blur and mousedown paths with real input, or assert `defaultPrevented`. `desktop/ui-check/` (its README says how to run it) is a working example.
-- Without the T3 preview, run a ui-check headless: serve its build, then `nix shell nixpkgs#chromium -c chromium --headless=new --no-sandbox --virtual-time-budget=20000 --window-size=1200,900 --dump-dom http://127.0.0.1:<port>/check.html#theme` prints the page, and its `<title>` holds the result. Add `--force-dark-mode --blink-settings=preferredColorScheme=0` for a dark system setting. This is how a mutated copy of `desktop/ui` proves that a check catches a regression.
+- Window-only behaviour is tested in `desktop/ui-tests/`, with no app build, in headless Chromium, which matches WebView2 better than WebKitGTK. Its helpers send real clicks and keys, because `dispatchEvent` never moves focus or closes a dialog. A native `<datalist>`/`<select>` popup and the pickers aren't in the DOM, so they can't be tested there.
 
 ## Rules and traps
 
 - A new error text that a Tauri command can reject with must start with a prefix listed in `APP_MESSAGES` (`desktop/ui/main.js`). Otherwise the window shows "Interner Fehler" instead (D29). Field errors travel in `errors` arrays and don't need a prefix.
 - The Verlauf and the yes/no dialog wrap their content in `<form method="dialog">`: Enter in a text field there submits the form and closes the dialog, so a new field needs a keydown guard (see `#history-search`).
+- A change under `desktop/ui/` or a window bug fix comes with a test in `desktop/ui-tests/` that fails without it. Run the window tests before committing; reviewers run them too. CI's `ui` job runs them but isn't a required check, so a red `ui` must not be merged.
+- A window test passes vacuously when its wait matches a state from before the action: `waitForCall` returns the newest matching call, and a 300 ms preview still pending from typing can land after a click. Wait for something only the action produces, and prove a new test by breaking the line it pins (in a scratch worktree).
 - Never change `identifier` or `productName` in `desktop/tauri.conf.json` (D24). They pin his data folder and the updater's install.
 - The window keeps its theme (light or dark) in the WebView2 localStorage, key `theme` (`desktop/ui/theme.js`), never in Settings or the store. `identifier` and the window's `useHttpsScheme` (`app.windows[]`, unset today) also pin that storage: changing either loses his theme.
 - The store never recreates, truncates or migrates down his database. A garbage file or a newer `user_version` is refused and left untouched. Any new stored field needs `#[serde(default)]`. A renamed stored enum variant keeps its old name with `#[serde(rename)]` (see `TaxMode::SmallBusiness`, stored as `"kleinunternehmer"`).
