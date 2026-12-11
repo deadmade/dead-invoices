@@ -1,7 +1,7 @@
 ---
 flow: upgrade
-phase: finish
-now: Waiting for you: pick how the branch ends.
+phase: done
+now: Done: PR handed over for upgrade-rust-2024-edition.
 ---
 
 # Rust 2024 edition: flow
