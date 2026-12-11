@@ -2,9 +2,10 @@
 
 <!-- glance -->
 ```
-Plan: Frontend tests: plan · 5 tasks · ~1475 lines · 17 files
+Plan: Frontend tests: plan · 6 tasks · ~1645 lines · 21 files
  1  [1 Window helpers, fake Ru…]
  2  [2 CI job, CLAUDE.md rule … ←1]  [3 Line items, preview and… ←1]  [5 History, customer list … ←1]
+     [6 The theme tests replace… ←1]
  3  [4 The Einheit list tests … ←1,2]
 
 #  does                                                          files  adds                            size
@@ -13,6 +14,7 @@ Plan: Frontend tests: plan · 5 tasks · ~1475 lines · 17 files
 3  Pins what happens to the line items, the preview's totals a…  2      `desktop/ui-tests/lines.test.…  ~270
 4  Moves the Einheit list's one-off browser check into the win…  4      `desktop/ui-tests/units.test.…  ~270
 5  Pins the History actions, the customer list's keyboard and …  3      `desktop/ui-tests/history.tes…  ~370
+6  Ports dark mode's theme check into the window tests, so `de…  4      `desktop/ui-tests/theme.test.…  ~170
 ```
 <!-- /glance -->
 
@@ -609,3 +611,24 @@ Restore; `git diff --exit-code desktop/ui/` is clean.
 git add desktop/ui-tests/history.test.mjs desktop/ui-tests/customers.test.mjs desktop/ui-tests/settings.test.mjs
 git commit -m "test(ui): pin History, the customer list and the Settings form"
 ```
+
+### Task 6: The theme tests replace desktop/ui-check/assert-theme.js
+
+**Depends on:** Task 1
+**Added:** 2026-12-11, by the user's decision "Main merged dark mode with its theme check in desktop/ui-check".
+**Does:** Ports dark mode's theme check into the window tests, so `desktop/ui-check/` stays removed after merging `origin/main`.
+**Delivers:** R5
+**Adds:** `desktop/ui-tests/theme.test.mjs`; `openWindow`'s and `windowTest`'s options `systemTheme` and `beforeLoad`; `win.setSystemTheme`
+**Size:** ~170
+
+**Files:**
+- Create: `desktop/ui-tests/theme.test.mjs`
+- Modify: `desktop/ui-tests/window.mjs`
+- Modify: `CLAUDE.md` (the merge: its two ui-check lines go)
+- Delete: `desktop/ui-check/` (the merge: `assert-theme.js`, `build.py`, `README.md`)
+
+Every assertion group of `assert-theme.js` becomes a test, run under a light and a dark Windows (Chromium's emulated
+`prefers-color-scheme`): nothing stored follows Windows; a click flips, stores and keeps the typing; a stored theme
+opens before the page is parsed; garbage is ignored; dark colours every surface and leaves the preview page white; no
+storage still switches without errors. Added: `theme.js` loads blocking before the stylesheet, and the switch follows
+a Windows change until he uses it. Proven by breaking `theme.js`, `style.css` and `index.html` one line at a time.

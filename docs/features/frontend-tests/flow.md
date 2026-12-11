@@ -1,7 +1,7 @@
 ---
 flow: feature
-phase: finish
-now: Waiting for you: pick how the branch ends.
+phase: done
+now: 'Done: PR handed over for t3/frontend-tests.'
 ---
 
 # Frontend tests: flow
@@ -19,7 +19,7 @@ now: Waiting for you: pick how the branch ends.
 
 - Spec: [spec.md](spec.md)
 - Plan: [plan.md](plan.md) (5 tasks after plan review round 1; base and Task 5 changed at the build's start, see
-  Deviations)
+  Deviations; Task 6 added at Close, after main merged dark mode)
 - ADRs: [ADR-0002](../../adr/0002-window-tests-in-headless-chromium.md) (number free on `origin/main` 2026-12-11; check again at commit)
 - Glossary:
 
@@ -203,6 +203,15 @@ processes when the Node parent is killed with SIGKILL or SIGTERM; the profile di
   dd16e84..4a93d1a.
 - Fix 1–16 (review-code picks, one fix wave): base 6d0b9d7; untracked at start: `docs/audits/2026-12-11-review-frontend-tests.md`, the run docs
 
+- Task 6 (added at Close, "Main merged dark mode with its theme check in desktop/ui-check"): base bf644a3 (the merge of
+  `origin/main` 15a1fc9: `CLAUDE.md` resolved, `desktop/ui-check/` deleted); untracked at start: none — files clean
+  (`desktop/ui-tests/theme.test.mjs` 148 + `window.mjs` +9 −4 + `CLAUDE.md` +1 −1, 163 of ~170; Adds match). Mutation
+  proof (workflow `wf_3c7dae6e-265`, sonnet prover in a scratch worktree): 30 one-line breaks of `theme.js`,
+  `style.css` and `index.html` (the dark-mode review's three surviving mutations among them), all 30 caught. Independent
+  review: 1 minor confirmed (the no-storage test's storage assertion could not fail; moved before the click as a check
+  of the seed), 1 refuted, 3 nits (two done: root `color-scheme` asserted, `beforeLoad` reruns on reload noted; the
+  CLAUDE.md WebView2 clause restored). One fix round.
+
 ## Rulings
 
 - 2026-12-11, Task 1: its single `test(ui)` commit includes `flake.nix`, as its Step 8 says, though Global
@@ -283,6 +292,17 @@ Enter guard.
 in the approved Task 5. Options: add three tests in the same file with no new helper (recommended); keep the plan,
 leaving them to the real-app `docs/features/verlauf-search-sort/check.py`. Plan's Task 5 Step 1 and Step 4 updated.
 
+### Main merged dark mode with its theme check in desktop/ui-check
+
+Status: decided 2026-12-11: merge `origin/main` into the branch, port `assert-theme.js` into
+`desktop/ui-tests/theme.test.mjs` (Task 6), keep `desktop/ui-check/` removed.
+
+At Close, `origin/main` had moved to 15a1fc9 (PR #15, dark mode). Merging it conflicted on `CLAUDE.md` (both sides
+rewrote the "check the window without a build" lines) and on `desktop/ui-check/README.md` and `build.py` (deleted
+here, changed there), and main added `desktop/ui-check/assert-theme.js`. The 61 window tests passed on the merged
+tree (measured). Options: resolve and port the theme check into the window tests (recommended: one way to test the
+window); resolve and keep `desktop/ui-check/` for the theme only; abort and rebase; keep the branch.
+
 ## Walkthrough
 
 | goal | plan task | file:line | test |
@@ -306,6 +326,7 @@ leaving them to the real-app `docs/features/verlauf-search-sort/check.py`. Plan'
 | G1 no display, no app build, no npm | 1 | `flake.nix:32` (`.#ui` shell) | the full command |
 | G4 nothing test-only ships | all | `desktop/ui/` unchanged (`git diff cc6557b -- desktop/ui` empty) | — |
 | D8 the one-off `desktop/ui-check/` goes | 4 | removed | `git grep ui-check` outside `docs/`: none |
+| dark mode's theme check (merged from main) runs as window tests | 6 | `desktop/ui-tests/window.mjs:159` (`systemTheme`, `beforeLoad`) | `theme.test.mjs` (12 tests; 30 mutations caught) |
 
 ## Review
 
@@ -322,6 +343,9 @@ leaving them to the real-app `docs/features/verlauf-search-sort/check.py`. Plan'
 - Picks: all (1–16). Fixed in `02bb1d4` (7 test files, +181 −45; 61 tests); fresh fix check (opus): 16/16 PASS, 17
   mutations each now fail a test, no regressions.
 
+- After the merge of `origin/main` (Task 6, HEAD bf644a3 plus the uncommitted Task 6 files): `nix develop -c cargo fmt
+  --all --check` clean; `nix develop -c cargo test -p invoice-core` 36 passed; window tests 73/73 in 6.0 s.
+
 ## Learned
 
 - CLAUDE.md, "Rules and traps": a window test passes vacuously when its wait matches a state from before the action
@@ -337,4 +361,5 @@ leaving them to the real-app `docs/features/verlauf-search-sort/check.py`. Plan'
 
 Worked as a whole: yes; clean: yes (checks green at `02bb1d4`: fmt, `invoice-core` 36/36, window tests 61/61; review
 not blocked, its 16 picks fixed in one round with the fix check 16/16 PASS; every task review fixed in one round; no task
-redone or split; no decision reopened). By Decide's rules, 2026-12-11.
+redone or split; no decision reopened; after merging dark mode, Task 6 by the user's decision: fmt clean, 36/36, 73/73,
+its review fixed in one round). By Decide's rules, 2026-12-11.
