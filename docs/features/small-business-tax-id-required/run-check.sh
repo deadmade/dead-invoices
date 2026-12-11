@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Runs check.py against a debug build: run-check.sh <binary>. Uses a fresh scratch HOME each time.
+# Runs a tauri-driver check against a debug build: run-check.sh <binary> [check script, default: check.py here].
+# Uses a fresh scratch HOME each time.
 set -euo pipefail
 app=$(realpath "$1")
+check=$(realpath "${2:-$(dirname "$0")/check.py}")
 here=$(dirname "$(realpath "$0")")
 tools=$(nix shell --inputs-from "$here/../../.." nixpkgs#xvfb-run nixpkgs#webkitgtk_4_1 -c sh -c 'command -v xvfb-run; command -v WebKitWebDriver')
 xvfb=$(sed -n 1p <<<"$tools"); wkdriver=$(sed -n 2p <<<"$tools")
@@ -23,4 +25,4 @@ if ! kill -0 "$driver" 2>/dev/null; then
   cat "$scratch/driver.log" >&2
   exit 1
 fi
-python3 -I "$here/check.py"
+python3 -I "$check"

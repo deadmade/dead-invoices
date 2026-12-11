@@ -24,12 +24,13 @@ Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a
 - `xvfb-run` isn't in the dev shell: take it from `nix shell --inputs-from . nixpkgs#xvfb-run`. Once `HOME` points at the scratch dir, `~` does too, so call tauri-driver as `/home/t3/.cargo/bin/tauri-driver`.
 - Each scratch `CARGO_TARGET_DIR` holds several GB (the debug binary alone is ~900 MB): reuse one and delete it when done. Parallel reviewer builds once filled the disk.
 - Native pickers and the startup error dialog can't be driven. Mark them not run.
-- WebDriver's element click does nothing on controls inside a modal `<dialog>` (Settings) under xvfb. Click them from JS (`execute/sync` with `el.click()`) instead. `docs/features/small-business-tax-id-required/check.py` (run by `run-check.sh`) is a working example.
+- WebDriver's element click does nothing on controls inside a modal `<dialog>` (Settings) under xvfb. Click them from JS (`execute/sync` with `el.click()`) instead. Sending keys there (`element/{id}/value`) does work. `docs/features/small-business-tax-id-required/check.py` is a working example; its `run-check.sh <binary> [check.py]` runs any such check (the Verlauf one is `docs/features/verlauf-search-sort/check.py`).
 - For window-only behaviour, skip the build: inline `index.html`, `style.css` and `main.js` into one page with a stubbed `window.__TAURI__.core.invoke` (`load_settings`, `new_draft`, `customers`, `preview`), serve it on 127.0.0.1 and drive it in a Chromium preview, which matches WebView2 better than WebKitGTK. A native `<datalist>`/`<select>` popup isn't in the DOM, so it can't be checked there either. `dispatchEvent` never moves focus: test blur and mousedown paths with real input, or assert `defaultPrevented`. `desktop/ui-check/` (its README says how to run it) is a working example.
 
 ## Rules and traps
 
 - A new error text that a Tauri command can reject with must start with a prefix listed in `APP_MESSAGES` (`desktop/ui/main.js`). Otherwise the window shows "Interner Fehler" instead (D29). Field errors travel in `errors` arrays and don't need a prefix.
+- The Verlauf and the yes/no dialog wrap their content in `<form method="dialog">`: Enter in a text field there submits the form and closes the dialog, so a new field needs a keydown guard (see `#history-search`).
 - Never change `identifier` or `productName` in `desktop/tauri.conf.json` (D24). They pin his data folder and the updater's install.
 - The store never recreates, truncates or migrates down his database. A garbage file or a newer `user_version` is refused and left untouched. Any new stored field needs `#[serde(default)]`. A renamed stored enum variant keeps its old name with `#[serde(rename)]` (see `TaxMode::SmallBusiness`, stored as `"kleinunternehmer"`).
 - The Print order is fixed (`invoice-core/src/print.rs`): write the PDF first, then record it in one transaction.

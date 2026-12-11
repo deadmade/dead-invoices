@@ -5,9 +5,9 @@
 A small Windows program for writing invoices. You enter the sender, bank details and tax mode once in the Settings
 (**Einstellungen**). For each invoice you enter the customer, the date and the line items, and the finished page shows
 up on the right straight away. **Drucken** (Print) saves the invoice as a PDF (`Rechnung <Nummer>.pdf`) on the Desktop
-or in the chosen folder, opens it and keeps it in the **Verlauf** (history). From there you can reopen any invoice, copy
-it as a template or delete it. As a small business (Kleinunternehmer), the § 19 UStG note is printed on the invoice
-automatically; otherwise 19 % VAT is shown.
+or in the chosen folder, opens it and keeps it in the **Verlauf** (history). There you can search the list, sort it by
+number, date, customer or amount, and reopen any invoice, copy it as a template or delete it. As a small business
+(Kleinunternehmer), the § 19 UStG note is printed on the invoice automatically; otherwise 19 % VAT is shown.
 
 The program needs no internet. It only asks GitHub at start whether there is a new version.
 
