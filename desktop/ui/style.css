@@ -107,6 +107,10 @@ label {
   margin-bottom: 0.5em;
 }
 
+label[hidden] {
+  display: none;
+}
+
 /* The customer list lies over the fields below, at its place in the flow: directly under the name field. */
 label:has(> #customer-list) {
   position: relative;
