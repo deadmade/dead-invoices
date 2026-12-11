@@ -3,7 +3,6 @@ import { answersWithSettings, windowTest } from './window.mjs';
 
 const EMPTY_PREVIEW = { value: { computed: { lines: [], totals: [] }, errors: [], pages: [] } };
 const descriptions = (win) => win.read("[...document.querySelectorAll('#lines textarea')].map((t) => t.value)");
-const sentDescriptions = (args) => args.draft.lines.map((l) => l.description).join();
 const withTotal = (label) => ({
   value: { computed: { lines: [{ total: '' }], totals: [{ label, amount: '1,00 €', strong: true }] }, errors: [], pages: [] },
 });
@@ -24,13 +23,16 @@ windowTest('moving a line item down and up reorders the form and the preview', a
   await win.waitForCall('preview');
   await win.type('[data-field="lines.0.description"]', 'A');
   await win.type('[data-field="lines.1.description"]', 'B');
+  await win.type('[data-field="lines.2.description"]', 'C');
+  // Typing only ever sends A, A,B and A,B,C, so neither order below can match an earlier preview.
   await win.click('#lines tr[data-index="0"] button[data-action="1"]');
-  assert.deepEqual(await descriptions(win), ['B', 'A', '']);
-  await win.waitForCall('preview', (a) => sentDescriptions(a) === 'B,A');
+  assert.deepEqual(await descriptions(win), ['B', 'A', 'C', '']);
+  await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'B,A,C');
   assert.equal(await win.read(`document.querySelector('#lines tr[data-index="0"] button[data-action="-1"]').disabled`), true);
-  assert.equal(await win.read(`document.querySelector('#lines tr[data-index="1"] button[data-action="1"]').disabled`), true);
-  await win.click('#lines tr[data-index="1"] button[data-action="-1"]');
-  assert.deepEqual(await descriptions(win), ['A', 'B', '']);
+  assert.equal(await win.read(`document.querySelector('#lines tr[data-index="2"] button[data-action="1"]').disabled`), true);
+  await win.click('#lines tr[data-index="2"] button[data-action="-1"]');
+  assert.deepEqual(await descriptions(win), ['B', 'C', 'A', '']);
+  await win.waitForCall('preview', (a) => a.draft.lines.map((l) => l.description).join() === 'B,C,A');
 });
 
 windowTest('removing a line item drops it and keeps the empty one last', answersWithSettings(), async (win) => {

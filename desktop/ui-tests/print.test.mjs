@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { answersWithSettings, windowTest } from './window.mjs';
 
 const BUTTONS = ['#print', '#open-history', '#new-invoice', '#open-settings', '#sender-settings'];
-const disabledButtons = (win) => win.read(`${JSON.stringify(BUTTONS)}.filter((s) => document.querySelector(s).disabled)`);
 const PRINTED = { value: { kind: 'Printed', path: 'C:\\Rechnung RE-2026-001.pdf', opened: true } };
 const FILE_EXISTS = { value: { kind: 'FileExists', path: 'C:\\R.pdf', opened: false } };
 
@@ -48,7 +47,7 @@ windowTest('Printed but not opened', withPrint({ value: { ...PRINTED.value, open
 windowTest('buttons are disabled while Print runs', withPrint({ hold: true }), async (win) => {
   await print(win);
   await win.waitForCall('print_invoice');
-  assert.deepEqual(await disabledButtons(win), BUTTONS);
+  assert.deepEqual(await win.read(`${JSON.stringify(BUTTONS)}.filter((s) => document.querySelector(s).disabled)`), BUTTONS);
   await win.release('print_invoice', 1, PRINTED);
   await buttonsFreed(win);
 });
