@@ -24,10 +24,6 @@ _Avoid_: Item, position, row, entry
 Whether the **Sender** charges VAT: small business (Kleinunternehmer, § 19 UStG, no VAT, with the exemption note) or 19 % VAT (net, VAT, gross).
 _Avoid_: VAT setting, tax type
 
-**Service date** (Leistungsdatum / Leistungszeitraum):
-The date the work was done, or a period when an end date is given; distinct from the **Invoice** date.
-_Avoid_: Delivery date, work date
-
 **Invoice number** (Rechnungsnummer):
 The unique identifier of an **Invoice**, taken from the next invoice number in **Settings**, which counts up by one with each new **Printed invoice**.
 _Avoid_: ID, reference

@@ -11,8 +11,6 @@ const PRINTED_DRAFT = {
   customer: { name: 'Müller GmbH', address: 'Hauptstr. 1\n12345 Berlin', customer_number: 'K-1' },
   invoice_number: 'RE-2026-002',
   invoice_date: '2026-12-01',
-  service_from: '2026-12-01',
-  service_to: '',
   lines: [{ description: 'Beratung', quantity: '2', unit: 'Std.', unit_price: '80,00' }],
 };
 

@@ -34,8 +34,6 @@ fn printed_for(n: &str, printed_at: &str, name: &str, address: &str) -> PrintedI
         },
         invoice_number: n.into(),
         invoice_date: "2026-12-10".into(),
-        service_from: "2026-12-01".into(),
-        service_to: String::new(),
         lines: vec![DraftLine {
             description: "Abbau".into(),
             quantity: "6".into(),

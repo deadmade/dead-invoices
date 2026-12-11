@@ -8,6 +8,12 @@ windowTest('starts with Settings: loads a new Draft with one empty line item', a
   assert.equal(await win.read("document.querySelector('#settings-dialog').open"), false);
 });
 
+windowTest('the invoice has no Leistungsdatum field', answersWithSettings(), async (win) => {
+  await win.waitForCall('new_draft');
+  assert.equal(await win.read("document.querySelectorAll('#invoice input[type=date]').length"), 1);
+  assert.doesNotMatch(await win.text('#invoice'), /Leistungs|bis \(optional\)/);
+});
+
 windowTest(
   'starts without Settings: Escape after a click neither cancels nor closes the dialog',
   { ...answersWithSettings(), load_settings: { value: null } },
