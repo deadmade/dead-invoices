@@ -29,8 +29,12 @@ The date the work was done, or a period when an end date is given; distinct from
 _Avoid_: Delivery date, work date
 
 **Invoice number** (Rechnungsnummer):
-The unique identifier of an **Invoice**, suggested as the last **Printed invoice**'s number plus one.
+The unique identifier of an **Invoice**, taken from the next invoice number in **Settings**, which counts up by one with each new **Printed invoice**.
 _Avoid_: ID, reference
+
+**Draft**:
+The **Invoice** being written in the form, before its **Print**; editing a **Printed invoice** loads it into the form as a Draft again.
+_Avoid_: Unsaved invoice, open invoice
 
 **Print** (Drucken):
 Turning the current **Invoice** into a PDF in the **Output folder** and opening it; it does not involve a paper printer.
@@ -51,3 +55,7 @@ _Avoid_: Save location, export folder
 **Settings** (Einstellungen):
 The **Sender**, **Tax mode**, payment term, **Output folder** and other values set once and used for every new **Invoice**.
 _Avoid_: Preferences, config
+
+**Settings snapshot**:
+The copy of the **Sender**, **Tax mode**, payment term and logo stored with each **Printed invoice**, so changing **Settings** later doesn't change it.
+_Avoid_: Saved settings, old settings
