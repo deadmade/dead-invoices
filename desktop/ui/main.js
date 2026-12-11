@@ -105,9 +105,18 @@ function lineRow(line, i) {
   return tr;
 }
 
+// Grows a Beschreibung box to its text; 'auto' first lets it shrink back to its two rows.
+function fitDescription(textarea) {
+  textarea.style.height = 'auto';
+  textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
+}
+
+const fitDescriptions = () => $$('#lines textarea').forEach(fitDescription);
+
 function renderLines() {
   keepEmptyLineAtEnd();
   $('#lines tbody').replaceChildren(...draft.lines.map(lineRow));
+  fitDescriptions();
 }
 
 function fillForm() {
@@ -189,6 +198,7 @@ $('#invoice').addEventListener('input', (event) => {
   keys.reduce((o, k) => o[k], draft)[last] = event.target.value;
   if (path === 'customer.name') showCustomerList();
   if (last === 'unit' && event.detail !== 'picked') showUnitList(event.target);
+  if (keys[0] === 'lines' && last === 'description') fitDescription(event.target);
   if (keys[0] === 'lines' && keepEmptyLineAtEnd()) {
     const body = $('#lines tbody');
     body.append(lineRow(draft.lines.at(-1), draft.lines.length - 1));
@@ -196,6 +206,9 @@ $('#invoice').addEventListener('input', (event) => {
   }
   schedulePreview();
 });
+
+// A narrower Beschreibung column (window size, a wide total, a scrollbar) wraps its texts onto more lines.
+new ResizeObserver(fitDescriptions).observe($('#lines th'));
 
 $('#lines tbody').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
