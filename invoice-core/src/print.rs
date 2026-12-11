@@ -1,6 +1,8 @@
 //! Print: check the invoice, write the PDF, then record it and count up the next number.
 
-use crate::invoice::{compute, increment_number, Draft, FieldError, PrintedInvoice, SettingsSnapshot};
+use crate::invoice::{
+    Draft, FieldError, PrintedInvoice, SettingsSnapshot, compute, increment_number,
+};
 use crate::render::Renderer;
 use crate::store::Store;
 use serde::Serialize;
@@ -26,32 +28,57 @@ pub enum PrintOutcome {
 }
 
 /// The stored invoice's snapshot when editing, else the current Settings.
-pub fn settings_snapshot_for(store: &Store, editing: Option<&str>) -> Result<SettingsSnapshot, String> {
-    if let Some(printed) = editing.map(|n| store.printed_invoice(n)).transpose()?.flatten() {
+pub fn settings_snapshot_for(
+    store: &Store,
+    editing: Option<&str>,
+) -> Result<SettingsSnapshot, String> {
+    if let Some(printed) = editing
+        .map(|n| store.printed_invoice(n))
+        .transpose()?
+        .flatten()
+    {
         return Ok(printed.snapshot);
     }
-    let settings = store.settings()?.ok_or("Bitte zuerst die Einstellungen ausfüllen.")?;
+    let settings = store
+        .settings()?
+        .ok_or("Bitte zuerst die Einstellungen ausfüllen.")?;
     Ok(SettingsSnapshot::from_settings(&settings))
 }
 
 /// `Rechnung <n>.pdf`, with characters Windows forbids in file names replaced by `-`.
 pub fn pdf_file_name(invoice_number: &str) -> String {
-    let safe: String =
-        invoice_number.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '-' } else { c }).collect();
+    let safe: String = invoice_number
+        .chars()
+        .map(|c| {
+            if c.is_control() || r#"<>:"/\|?*"#.contains(c) {
+                '-'
+            } else {
+                c
+            }
+        })
+        .collect();
     format!("Rechnung {safe}.pdf")
 }
 
 /// The database changes only after the PDF is written, so a failure leaves history and counter as they were.
-pub fn print_invoice(store: &Store, renderer: &Renderer, req: PrintRequest) -> Result<PrintOutcome, String> {
+pub fn print_invoice(
+    store: &Store,
+    renderer: &Renderer,
+    req: PrintRequest,
+) -> Result<PrintOutcome, String> {
     let snapshot = settings_snapshot_for(store, req.editing)?;
     let (computed, errors) = compute(req.draft, &snapshot);
     if !errors.is_empty() {
         return Ok(PrintOutcome::Invalid { errors });
     }
     let number = computed.invoice_number.clone();
-    let taken = |n: &str| PrintOutcome::NumberTaken { invoice_number: n.to_string() };
+    let taken = |n: &str| PrintOutcome::NumberTaken {
+        invoice_number: n.to_string(),
+    };
     if let Some(held) = store.printed_invoice(&number)?
-        && !req.editing.is_some_and(|e| held.computed.invoice_number.eq_ignore_ascii_case(e))
+        && !req
+            .editing
+            .is_some_and(|e| held.computed.invoice_number.eq_ignore_ascii_case(e))
     {
         return Ok(taken(&number));
     }
@@ -60,7 +87,11 @@ pub fn print_invoice(store: &Store, renderer: &Renderer, req: PrintRequest) -> R
     if target.exists() && !req.overwrite_confirmed {
         return Ok(PrintOutcome::FileExists { path });
     }
-    let logo = snapshot.logo_name.as_deref().map(|n| store.logo(n)).transpose()?;
+    let logo = snapshot
+        .logo_name
+        .as_deref()
+        .map(|n| store.logo(n))
+        .transpose()?;
     let pdf = renderer.pdf(&computed, logo.as_deref())?;
     if !req.output_folder.is_dir() {
         return Err(format!(
@@ -73,7 +104,10 @@ pub fn print_invoice(store: &Store, renderer: &Renderer, req: PrintRequest) -> R
     })?;
     let next = req.editing.is_none().then(|| increment_number(&number));
     let printed = PrintedInvoice {
-        draft: Draft { invoice_number: number.clone(), ..req.draft.clone() },
+        draft: Draft {
+            invoice_number: number.clone(),
+            ..req.draft.clone()
+        },
         snapshot,
         computed,
         printed_at: req.now.to_string(),
