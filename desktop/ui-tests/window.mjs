@@ -14,13 +14,18 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const remoteText = (remote) => ('value' in remote ? String(remote.value) : (remote.description ?? remote.type));
 const consoleLogs = new WeakMap(); // Win → its page's console log, for windowTest's failure message
 
-// Calls check every 25 ms until it returns something truthy, up to 2 s.
+// Calls check every 25 ms until it returns something truthy, up to 2 s; a throw counts as not yet.
 async function poll(check, failure) {
   const end = Date.now() + 2000;
   for (;;) {
-    const result = await check();
-    if (result) return result;
-    if (Date.now() > end) throw new Error(failure());
+    let lastError;
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch (error) {
+      lastError = error;
+    }
+    if (Date.now() > end) throw new Error(lastError ? `${failure()}; last error: ${lastError.message}` : failure());
     await sleep(25);
   }
 }
@@ -160,11 +165,12 @@ export async function openWindow(answers) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const call = (method, params) => send(method, params, sessionId);
-  let loaded;
-  const loadFired = new Promise((resolve) => (loaded = resolve));
+  const loadedLoaders = new Set(); // a late load of the first about:blank must not count as the page's
+  let loadSeen = () => {};
   sessions.set(sessionId, (method, params) => {
-    if (method === 'Page.loadEventFired') {
-      loaded();
+    if (method === 'Page.lifecycleEvent' && params.name === 'load') {
+      loadedLoaders.add(params.loaderId);
+      loadSeen();
     } else if (method === 'Runtime.consoleAPICalled') {
       const text = params.args.map(remoteText).join(' ');
       log.push(`${params.type}: ${text}`);
@@ -178,14 +184,16 @@ export async function openWindow(answers) {
   });
   await call('Page.enable');
   await call('Runtime.enable');
+  await call('Page.setLifecycleEventsEnabled', { enabled: true });
   await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__fakeAnswers = ${JSON.stringify(answers)};\n${FAKE}` });
-  const { errorText } = await call('Page.navigate', { url: PAGE });
+  const { loaderId, errorText } = await call('Page.navigate', { url: PAGE });
   if (errorText) throw new Error(`${PAGE} did not load: ${errorText}`);
   let loadTimer;
-  const loadTimeout = new Promise((_, reject) => {
+  await new Promise((resolve, reject) => {
+    loadSeen = () => loadedLoaders.has(loaderId) && resolve();
+    loadSeen(); // its load may have come in with the navigate reply
     loadTimer = setTimeout(() => reject(new Error(`${PAGE} did not load within 5 s`)), 5000);
-  });
-  await Promise.race([loadFired, loadTimeout]).finally(() => clearTimeout(loadTimer));
+  }).finally(() => clearTimeout(loadTimer));
 
   const element = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
   const press = async (key) => {
@@ -275,7 +283,13 @@ export function windowTest(name, answers, fn) {
     } catch (error) {
       failure = error instanceof Error ? error : new Error(String(error));
     }
-    const problems = await win.close();
+    let problems;
+    try {
+      problems = await win.close();
+    } catch (error) {
+      if (!failure) throw error;
+      problems = [`close failed: ${error.message}`]; // the test's own failure comes first
+    }
     if (!failure && !problems.length) return;
     failure ??= new Error('the window had problems');
     const log = consoleLogs.get(win);
@@ -287,7 +301,7 @@ export function windowTest(name, answers, fn) {
     // The reporter prints the stack, which holds the message as it was thrown (read first: V8 builds it lazily).
     const { message, stack } = failure;
     failure.message = `${message.trimEnd()}\n\n${report}`;
-    failure.stack = stack.replace(message, failure.message);
+    failure.stack = stack.replace(message, () => failure.message); // a function, so `$&` in the log stays as it is
     throw failure;
   });
 }
