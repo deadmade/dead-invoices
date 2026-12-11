@@ -132,7 +132,10 @@ fn invalid_drafts_write_nothing() {
 fn a_taken_number_is_refused() {
     let (_dir, store, renderer, out) = setup("2026-004");
     print(&store, &renderer, &draft("2026-004"), None, &out, false).unwrap();
-    let again = print(&store, &renderer, &draft("2026-004"), None, &out, true);
+    let pdf = std::fs::read(out.join("Rechnung 2026-004.pdf")).unwrap();
+    let mut other = draft("2026-004");
+    other.lines[0].description = "Aufbau".into();
+    let again = print(&store, &renderer, &other, None, &out, true);
     assert_eq!(
         again,
         Ok(PrintOutcome::NumberTaken {
@@ -141,6 +144,32 @@ fn a_taken_number_is_refused() {
     );
     assert_eq!(printed_count(&store), 1);
     assert_eq!(pdf_names(&out), ["Rechnung 2026-004.pdf"]);
+    assert_eq!(
+        std::fs::read(out.join("Rechnung 2026-004.pdf")).unwrap(),
+        pdf
+    );
+}
+#[test]
+fn editing_onto_another_printed_number_is_refused() {
+    let (_dir, store, renderer, out) = setup("2026-004");
+    print(&store, &renderer, &draft("2026-004"), None, &out, false).unwrap();
+    print(&store, &renderer, &draft("2026-005"), None, &out, false).unwrap();
+    let pdf = std::fs::read(out.join("Rechnung 2026-004.pdf")).unwrap();
+    let mut retyped = draft("2026-004");
+    retyped.lines[0].description = "Aufbau".into();
+    let again = print(&store, &renderer, &retyped, Some("2026-005"), &out, true);
+    assert_eq!(
+        again,
+        Ok(PrintOutcome::NumberTaken {
+            invoice_number: "2026-004".into()
+        })
+    );
+    assert_eq!(printed_count(&store), 2);
+    assert!(store.printed_invoice("2026-005").unwrap().is_some());
+    assert_eq!(
+        std::fs::read(out.join("Rechnung 2026-004.pdf")).unwrap(),
+        pdf
+    );
 }
 #[test]
 fn an_existing_file_needs_consent() {
