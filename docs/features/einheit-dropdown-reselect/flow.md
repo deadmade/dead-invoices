@@ -1,7 +1,7 @@
 ---
 flow: fix
-phase: finish
-now: Waiting for you: pick how the branch ends.
+phase: done
+now: Done: PR handed over for t3/fix-einheit-dropdown-reselect.
 ---
 
 # Einheit dropdown reselect: flow
