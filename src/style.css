@@ -107,6 +107,48 @@ label {
   margin-bottom: 0.5em;
 }
 
+/* The customer list lies over the fields below, at its place in the flow: directly under the name field. */
+label:has(> #customer-list) {
+  position: relative;
+}
+
+#customer-list {
+  display: block; /* a block's static position is below the field, not beside it */
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin-top: 2px;
+  background: #fff;
+  border: 1px solid #b5b5b5;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+#customer-list[hidden] {
+  display: none;
+}
+
+#customer-list > span {
+  display: block;
+  padding: 0.3em 0.5em;
+  cursor: default;
+}
+
+#customer-list > span:hover {
+  background: #f0f0f0;
+}
+
+#customer-list > span[aria-selected="true"] {
+  background: #e3ecf9;
+}
+
+#customer-list small {
+  display: block;
+  font-size: 12px;
+  color: #777;
+}
+
 label.inline {
   display: inline-flex;
   align-items: center;

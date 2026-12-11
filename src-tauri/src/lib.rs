@@ -1,6 +1,6 @@
 //! The desktop shell: opens the store, resolves the Desktop, opens printed PDFs and checks for updates; everything else is `invoice_core`.
 
-use invoice_core::invoice::{Customer, Draft, HistoryEntry, PrintedInvoice, Settings};
+use invoice_core::invoice::{Customer, Draft, HistoryEntry, PrintedInvoice, Settings, SettingsSnapshot};
 use invoice_core::print::{PrintOutcome, PrintRequest};
 use invoice_core::render::Renderer;
 use invoice_core::store::Store;
@@ -69,6 +69,15 @@ async fn pick_logo(app: AppHandle, state: State<'_, AppState>) -> Result<Option<
     let path = file.into_path().map_err(|e| e.to_string())?;
     let bytes =
         std::fs::read(&path).map_err(|e| format!("Das Logo {} kann nicht gelesen werden: {e}", path.display()))?;
+    if bytes.len() > 5 * 1024 * 1024 {
+        return Err(format!("Das Logo {} ist zu groß (höchstens 5 MB).", path.display()));
+    }
+    // A file Typst can't decode would break every preview and Print, so it's refused before it replaces the old logo.
+    let snapshot = SettingsSnapshot { logo_name: Some(String::new()), ..SettingsSnapshot::default() };
+    let (computed, _) = invoice_core::invoice::compute(&Draft::default(), &snapshot);
+    if state.renderer.svg_pages(&computed, Some(&bytes)).is_err() {
+        return Err(format!("Das Logo {} kann nicht gelesen werden: kein gültiges Bild.", path.display()));
+    }
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default();
     state.store.save_logo(&bytes, ext).map(Some)
 }
