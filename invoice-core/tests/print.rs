@@ -9,7 +9,7 @@ const NOW: &str = "2026-12-10T09:00:00Z";
 fn settings_with_next(n: &str) -> Settings {
     Settings {
         sender: Sender { name: "Max Mustermann".into(), tax_number: "12/345/67890".into(), ..Sender::default() },
-        tax_mode: TaxMode::Kleinunternehmer,
+        tax_mode: TaxMode::SmallBusiness,
         payment_days: 7,
         next_invoice_number: n.into(),
         output_folder: None,
