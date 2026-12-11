@@ -160,7 +160,6 @@ pub struct Settings {
 pub struct Customer {
     pub name: String,
     pub address: String,
-    pub customer_number: String,
 }
 
 /// A line as typed: raw text.

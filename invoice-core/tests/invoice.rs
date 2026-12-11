@@ -69,7 +69,6 @@ fn draft(lines: &[(&str, &str, &str, &str)]) -> Draft {
         customer: Customer {
             name: "CRA-Team".into(),
             address: "Hauptstr. 1\n79100 Freiburg".into(),
-            customer_number: String::new(),
         },
         invoice_number: "2026-003".into(),
         invoice_date: "2026-12-10".into(),
@@ -284,4 +283,29 @@ fn a_printed_invoice_with_a_service_date_still_loads() {
         ),
         ("2026-003", "2026-003")
     );
+}
+#[test]
+fn invoices_have_no_customer_number() {
+    let (c, _) = compute(
+        &draft(&[("A", "1", "Std.", "10")]),
+        &snapshot(TaxMode::Vat19),
+    );
+    assert_eq!(
+        serde_json::to_value(&c.customer).unwrap(),
+        serde_json::json!({"name": "CRA-Team", "address": "Hauptstr. 1\n79100 Freiburg"})
+    );
+    assert!(!include_str!("../templates/invoice.typ").contains("Kundennummer"));
+}
+#[test]
+fn a_printed_invoice_with_a_customer_number_still_loads() {
+    let p: PrintedInvoice = serde_json::from_str(
+        r#"{"draft":{"customer":{"name":"Braun","address":"Am Markt 3","customer_number":"K-3"}},
+            "computed":{"customer":{"name":"Braun","address":"Am Markt 3","customer_number":"K-3"}}}"#,
+    )
+    .unwrap();
+    let braun = Customer {
+        name: "Braun".into(),
+        address: "Am Markt 3".into(),
+    };
+    assert_eq!((&p.draft.customer, &p.computed.customer), (&braun, &braun));
 }

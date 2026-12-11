@@ -14,6 +14,12 @@ windowTest('the invoice has no Leistungsdatum field', answersWithSettings(), asy
   assert.doesNotMatch(await win.text('#invoice'), /Leistungs|bis \(optional\)/);
 });
 
+windowTest('the invoice has no Kundennummer field', answersWithSettings(), async (win) => {
+  await win.waitForCall('new_draft');
+  assert.equal(await win.read("document.querySelectorAll('#invoice [data-field^=\"customer.\"]').length"), 2);
+  assert.doesNotMatch(await win.text('#invoice'), /Kundennummer/);
+});
+
 windowTest(
   'starts without Settings: Escape after a click neither cancels nor closes the dialog',
   { ...answersWithSettings(), load_settings: { value: null } },

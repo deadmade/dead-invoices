@@ -25,7 +25,6 @@ fn draft(n: &str) -> Draft {
         customer: Customer {
             name: "CRA-Team".into(),
             address: "Hauptstr. 1\n79100 Freiburg".into(),
-            customer_number: String::new(),
         },
         invoice_number: n.into(),
         invoice_date: "2026-12-10".into(),

@@ -500,7 +500,7 @@ async function loadCustomers() {
   }
 }
 
-// Typing only suggests; a customer's address and number reach the draft only when he picks the entry.
+// Typing only suggests; a customer's address reaches the draft only when he picks the entry.
 function showCustomerList() {
   const typed = $('#customer-name').value.trim().toLowerCase();
   shownCustomers = draft && typed ? customers.filter((c) => c.name.toLowerCase().includes(typed)).slice(0, 8) : [];
@@ -531,11 +531,11 @@ function highlightCustomer(i) {
   else $('#customer-name').setAttribute('aria-activedescendant', `customer-${i}`);
 }
 
-// He chose the customer, so all three fields take its values, replacing what is there.
+// He chose the customer, so both fields take its values, replacing what is there.
 function pickCustomer(i) {
-  const { name, address, customer_number } = shownCustomers[i];
-  draft.customer = { name, address, customer_number };
-  for (const key of ['name', 'address', 'customer_number']) $(`#invoice [data-field="customer.${key}"]`).value = draft.customer[key];
+  const { name, address } = shownCustomers[i];
+  draft.customer = { name, address };
+  for (const key of ['name', 'address']) $(`#invoice [data-field="customer.${key}"]`).value = draft.customer[key];
   hideCustomerList();
   schedulePreview();
 }

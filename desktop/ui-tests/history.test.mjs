@@ -8,7 +8,7 @@ const ENTRIES = [
   { invoice_number: 'RE-2026-001', invoice_date: '02.11.2026', customer_name: 'Braun', total: '1.234,50 €' },
 ];
 const PRINTED_DRAFT = {
-  customer: { name: 'Müller GmbH', address: 'Hauptstr. 1\n12345 Berlin', customer_number: 'K-1' },
+  customer: { name: 'Müller GmbH', address: 'Hauptstr. 1\n12345 Berlin' },
   invoice_number: 'RE-2026-002',
   invoice_date: '2026-12-01',
   lines: [{ description: 'Beratung', quantity: '2', unit: 'Std.', unit_price: '80,00' }],
