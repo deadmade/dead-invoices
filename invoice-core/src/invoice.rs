@@ -173,15 +173,13 @@ pub struct DraftLine {
     pub unit_price: String,
 }
 
-/// Dates are ISO `YYYY-MM-DD`; an empty `service_to` means a single date.
+/// Dates are ISO `YYYY-MM-DD`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(default)]
 pub struct Draft {
     pub customer: Customer,
     pub invoice_number: String,
     pub invoice_date: String,
-    pub service_from: String,
-    pub service_to: String,
     pub lines: Vec<DraftLine>,
 }
 
@@ -240,8 +238,6 @@ pub struct ComputedInvoice {
     pub customer: Customer,
     pub invoice_number: String,
     pub invoice_date: String,
-    pub service_label: String,
-    pub service_date: String,
     pub due_date: String,
     pub lines: Vec<ComputedLine>,
     pub totals: Vec<TotalRow>,
@@ -335,29 +331,6 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
     if invoice_date.is_none() {
         errors.push(err("invoice_date", "Ungültiges Datum"));
     }
-    let from = parse_iso(&draft.service_from);
-    if from.is_none() {
-        errors.push(err("service_from", "Ungültiges Datum"));
-    }
-    let to = parse_iso(&draft.service_to);
-    let single = draft.service_to.trim().is_empty();
-    if !single {
-        match (from, to) {
-            (_, None) => errors.push(err("service_to", "Ungültiges Datum")),
-            (Some(f), Some(t)) if t < f => {
-                errors.push(err("service_to", "Ende liegt vor dem Beginn"))
-            }
-            _ => {}
-        }
-    }
-    let (service_label, service_date) = match (from, to) {
-        (Some(f), _) if single => ("Leistungsdatum", format_german(f)),
-        (Some(f), Some(t)) => (
-            "Leistungszeitraum",
-            format!("{} – {}", format_german(f), format_german(t)),
-        ),
-        _ => ("", String::new()),
-    };
     let due =
         invoice_date.and_then(|d| d.checked_add(Duration::days(snapshot.payment_days.into())));
 
@@ -462,8 +435,6 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
         customer: draft.customer.clone(),
         invoice_number,
         invoice_date: invoice_date.map(format_german).unwrap_or_default(),
-        service_label: service_label.into(),
-        service_date,
         due_date,
         lines,
         totals,
@@ -476,13 +447,12 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
     (computed, errors)
 }
 
-/// An empty customer, the next number, and today as invoice and service date.
+/// An empty customer, the next number, and today as invoice date.
 pub fn new_draft(settings: &Settings, today: Date) -> Draft {
     let today = today.format(ISO).unwrap_or_default();
     Draft {
         invoice_number: settings.next_invoice_number.clone(),
-        invoice_date: today.clone(),
-        service_from: today,
+        invoice_date: today,
         ..Draft::default()
     }
 }

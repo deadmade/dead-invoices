@@ -33,7 +33,7 @@ words() {
 }
 
 # Words: both tax modes, page numbers, optional rows.
-for w in "Rechnung 2026-003" Rechnungsnummer Kundennummer Rechnungsdatum Leistungszeitraum Betrag "Gemäß § 19 UStG" \
+for w in "Rechnung 2026-003" Rechnungsnummer Kundennummer Rechnungsdatum Betrag "Gemäß § 19 UStG" \
   "Bitte überweisen Sie" "Vielen Dank für Ihren Auftrag!" Steuernummer IBAN; do
   check "small-business has '$w'" "has small-business '$w'"
 done
@@ -45,15 +45,10 @@ for w in Beschreibung IBAN; do check "long page 2 has '$w'" "text long -f 2 -l 2
 # The running head sits above the 20 mm top margin (56.7 pt); "Rechnung" also appears lower, in the payment text.
 check "long page 2 has the running head" "words long | awk '
   \$1 == 2 && \$6 == \"Rechnung\" && \$3 < 56.7 { n++ } END { exit !n }'"
-for w in Leistungsdatum Tel.; do check "no-email has '$w'" "has no-email '$w'"; done
+for w in Tel.; do check "no-email has '$w'" "has no-email '$w'"; done
 check "no-email lacks 'Kundennummer'" "! has no-email Kundennummer"
 check "no-email has no line starting or ending with '·'" \
   "! text no-email | sed 's/^[[:space:]]*//; s/[[:space:]]*\$//' | grep -E '^·|·\$' >/dev/null"
-
-# Service period on one line: both 9 pt dates share a baseline.
-check "small-business service period on one line" "words small-business | awk '
-  \$6 == \"20.10.2026\" { a = \$3 } \$6 == \"22.10.2026\" { b = \$3 }
-  END { exit !(a != \"\" && b != \"\" && (a - b) ^ 2 <= 1) }'"
 
 # DIN 5008 window: the return line and the customer's address (page 1, left of the info block,
 # above the title) stay in the 85 x 45 mm field 20 mm from the left and 45 mm from the top,

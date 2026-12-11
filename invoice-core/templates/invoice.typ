@@ -92,7 +92,6 @@
   let rows = (("Rechnungsnummer", text(weight: "bold", inv.invoice_number)),)
   if inv.customer.customer_number != "" { rows.push(("Kundennummer", inv.customer.customer_number)) }
   rows.push(("Rechnungsdatum", inv.invoice_date))
-  if inv.service_label != "" { rows.push((inv.service_label, inv.service_date)) }
   rows
 }
 

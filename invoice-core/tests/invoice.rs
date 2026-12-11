@@ -73,8 +73,6 @@ fn draft(lines: &[(&str, &str, &str, &str)]) -> Draft {
         },
         invoice_number: "2026-003".into(),
         invoice_date: "2026-12-10".into(),
-        service_from: "2026-10-20".into(),
-        service_to: String::new(),
         lines: lines
             .iter()
             .map(|(d, q, u, p)| DraftLine {
@@ -134,8 +132,6 @@ fn small_business_has_one_total_and_the_note() {
         c.tax_note.as_deref(),
         Some("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).")
     );
-    assert_eq!(c.service_label, "Leistungsdatum");
-    assert_eq!(c.service_date, "20.10.2026");
     assert_eq!(c.amount_header, "Betrag");
 }
 #[test]
@@ -178,16 +174,6 @@ fn vat19_net_plus_vat_is_gross() {
     assert_eq!(c.amount_header, "Netto");
 }
 #[test]
-fn missing_service_date_leaves_both_parts_empty() {
-    let mut d = draft(&[("A", "1", "Std.", "10")]);
-    d.service_from = String::new();
-    let (c, _) = compute(&d, &snapshot(TaxMode::SmallBusiness));
-    assert_eq!(
-        (c.service_label.as_str(), c.service_date.as_str()),
-        ("", "")
-    );
-}
-#[test]
 fn rounding_is_half_up_per_line_then_on_vat() {
     // 1,5 × 0,33 € = 0,495 → 0,50 €; 0,50 × 19 % = 0,095 → 0,10 €
     let (c, _) = compute(
@@ -198,13 +184,11 @@ fn rounding_is_half_up_per_line_then_on_vat() {
     assert_eq!(c.totals[1].amount, "0,10 €");
 }
 #[test]
-fn service_period_and_payment_text() {
-    let mut d = draft(&[("A", "1", "Std.", "10")]);
-    d.service_from = "2026-11-01".into();
-    d.service_to = "2026-11-30".into();
-    let (c, _) = compute(&d, &snapshot(TaxMode::SmallBusiness));
-    assert_eq!(c.service_label, "Leistungszeitraum");
-    assert_eq!(c.service_date, "01.11.2026 – 30.11.2026");
+fn due_date_and_payment_text() {
+    let (c, _) = compute(
+        &draft(&[("A", "1", "Std.", "10")]),
+        &snapshot(TaxMode::SmallBusiness),
+    );
     assert_eq!(c.due_date, "17.12.2026");
     assert_eq!(
         c.payment_text,
@@ -217,6 +201,7 @@ fn errors_name_the_field_and_empty_lines_are_ignored() {
     d.customer.name.clear();
     d.customer.address = " ".into();
     d.invoice_number = " 2026-003 ".into();
+    d.invoice_date.clear();
     let mut no_tax_id = snapshot(TaxMode::SmallBusiness);
     no_tax_id.sender.tax_number.clear();
     let (c, errs) = compute(&d, &no_tax_id);
@@ -227,6 +212,7 @@ fn errors_name_the_field_and_empty_lines_are_ignored() {
             "sender.tax_number",
             "customer.name",
             "customer.address",
+            "invoice_date",
             "lines.0.quantity"
         ]
     );
@@ -236,13 +222,6 @@ fn errors_name_the_field_and_empty_lines_are_ignored() {
         &snapshot(TaxMode::SmallBusiness),
     );
     assert_eq!(errs[0].field, "lines");
-    d = draft(&[("A", "1", "Std.", "10")]);
-    d.service_from = "2026-11-30".into();
-    d.service_to = "2026-11-01".into();
-    assert_eq!(
-        compute(&d, &snapshot(TaxMode::SmallBusiness)).1[0].field,
-        "service_to"
-    );
 }
 #[test]
 fn new_and_copied_drafts() {
@@ -250,24 +229,16 @@ fn new_and_copied_drafts() {
     let today = time::macros::date!(2026 - 12 - 10);
     let n = new_draft(&s, today);
     assert_eq!(
-        (
-            n.invoice_number.as_str(),
-            n.invoice_date.as_str(),
-            n.service_from.as_str()
-        ),
-        ("2026-004", "2026-12-10", "2026-12-10")
+        (n.invoice_number.as_str(), n.invoice_date.as_str()),
+        ("2026-004", "2026-12-10")
     );
     let old = printed("2026-001", "2025-01-05");
     let c = copy_draft(&old, &s, today);
     assert_eq!(c.customer, old.draft.customer);
     assert_eq!(c.lines, old.draft.lines);
     assert_eq!(
-        (
-            c.invoice_number.as_str(),
-            c.invoice_date.as_str(),
-            c.service_to.as_str()
-        ),
-        ("2026-004", "2026-12-10", "")
+        (c.invoice_number.as_str(), c.invoice_date.as_str()),
+        ("2026-004", "2026-12-10")
     );
 }
 #[test]
@@ -285,4 +256,32 @@ fn history_entries_read_the_stored_totals() {
         total: "99,99 €".into(), // not recomputed from the draft
     };
     assert_eq!(p.summary(), entry);
+}
+#[test]
+fn invoices_have_no_service_date() {
+    let mut d = new_draft(
+        &settings_with_next("2026-003"),
+        time::macros::date!(2026 - 12 - 10),
+    );
+    d.customer = draft(&[]).customer;
+    d.lines = draft(&[("A", "1", "Std.", "10")]).lines;
+    let (c, errors) = compute(&d, &snapshot(TaxMode::Vat19));
+    assert_eq!(errors, vec![]);
+    assert!(!serde_json::to_string(&c).unwrap().contains("Leistungs"));
+    assert!(!include_str!("../templates/invoice.typ").contains("Leistungs"));
+}
+#[test]
+fn a_printed_invoice_with_a_service_date_still_loads() {
+    let p: PrintedInvoice = serde_json::from_str(
+        r#"{"draft":{"invoice_number":"2026-003","service_from":"2026-10-20","service_to":""},
+            "computed":{"invoice_number":"2026-003","service_label":"Leistungsdatum","service_date":"20.10.2026"}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        (
+            p.draft.invoice_number.as_str(),
+            p.computed.invoice_number.as_str()
+        ),
+        ("2026-003", "2026-003")
+    );
 }

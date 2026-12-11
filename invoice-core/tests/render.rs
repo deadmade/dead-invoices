@@ -27,8 +27,6 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
         },
         invoice_number: "2026-003".into(),
         invoice_date: "2026-12-10".into(),
-        service_from: "2026-10-20".into(),
-        service_to: "2026-10-22".into(),
         lines: (1..=lines)
             .map(|i| DraftLine {
                 description: format!(
@@ -101,8 +99,6 @@ fn writes_check_samples() {
     let mut no_email = sample(TaxMode::SmallBusiness, 1);
     no_email.sender.email = String::new();
     no_email.customer.customer_number = String::new();
-    no_email.service_label = "Leistungsdatum".into();
-    no_email.service_date = "22.10.2026".into();
     let with_logo = ComputedInvoice {
         has_logo: true,
         ..small.clone()
