@@ -67,11 +67,11 @@ async fn pick_logo(app: AppHandle, state: State<'_, AppState>) -> Result<Option<
     let picked = app.dialog().file().add_filter("Bild", &["png", "jpg", "jpeg", "svg"]).blocking_pick_file();
     let Some(file) = picked else { return Ok(None) };
     let path = file.into_path().map_err(|e| e.to_string())?;
-    let bytes =
-        std::fs::read(&path).map_err(|e| format!("Das Logo {} kann nicht gelesen werden: {e}", path.display()))?;
-    if bytes.len() > 5 * 1024 * 1024 {
+    let unreadable = |e: std::io::Error| format!("Das Logo {} kann nicht gelesen werden: {e}", path.display());
+    if std::fs::metadata(&path).map_err(unreadable)?.len() > 5 * 1024 * 1024 {
         return Err(format!("Das Logo {} ist zu groß (höchstens 5 MB).", path.display()));
     }
+    let bytes = std::fs::read(&path).map_err(unreadable)?;
     // A file Typst can't decode would break every preview and Print, so it's refused before it replaces the old logo.
     let snapshot = SettingsSnapshot { logo_name: Some(String::new()), ..SettingsSnapshot::default() };
     let (computed, _) = invoice_core::invoice::compute(&Draft::default(), &snapshot);
