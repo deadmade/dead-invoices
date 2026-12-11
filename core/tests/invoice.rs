@@ -82,6 +82,12 @@ fn printed(n: &str, date: &str) -> PrintedInvoice {
     assert_eq!(c.tax_note.as_deref(), Some("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung)."));
     assert_eq!(c.service_text, "Leistungsdatum: 20.10.2026");
 }
+#[test] fn tax_modes_keep_their_stored_names() {
+    assert_eq!(serde_json::to_string(&TaxMode::Kleinunternehmer).unwrap(), "\"kleinunternehmer\"");
+    assert_eq!(serde_json::to_string(&TaxMode::Vat19).unwrap(), "\"vat19\"");
+    assert_eq!(serde_json::from_str::<TaxMode>("\"kleinunternehmer\"").unwrap(), TaxMode::Kleinunternehmer);
+    assert_eq!(serde_json::from_str::<TaxMode>("\"vat19\"").unwrap(), TaxMode::Vat19);
+}
 #[test] fn vat19_net_plus_vat_is_gross() {
     let (c, _) = compute(&draft(&[("Miete", "1", "Stück", "120,00")]), &snapshot(TaxMode::Vat19));
     let rows: Vec<_> = c.totals.iter().map(|r| (r.label.as_str(), r.amount.as_str(), r.strong)).collect();
