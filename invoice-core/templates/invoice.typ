@@ -2,6 +2,7 @@
 #let inv = json(bytes(sys.inputs.data))
 #let logo = sys.inputs.logo
 #let s = inv.sender
+#let with-logo = inv.has_logo and logo != none
 
 // Greys: body black, secondary text, hairlines.
 #let ink = luma(0)
@@ -68,7 +69,6 @@
 
 // Letterhead, right-aligned: logo on top when given, then name and contact.
 #let letterhead = {
-  let with-logo = inv.has_logo and logo != none
   set align(right)
   set par(leading: 0.5em, spacing: 0pt)
   if with-logo {
@@ -99,7 +99,7 @@
 // First page head. Origin is the top-left margin corner (25 mm, 20 mm).
 #block(width: 100%, height: 73mm, {
   // Letterhead in the 45 mm header zone; with a logo it starts higher.
-  place(top + right, dy: if inv.has_logo and logo != none { -8mm } else { 0mm }, letterhead)
+  place(top + right, dy: if with-logo { -8mm } else { 0mm }, letterhead)
   // DIN 5008 form B address field: 20 mm from the left, 45 mm from the top, 85 x 45 mm.
   place(top + left, dx: -5mm, dy: 25mm, block(width: 85mm, height: 45mm, inset: (left: 5mm, top: 4mm, right: 2mm), {
     box(
@@ -187,7 +187,7 @@
 // Closing: tax note, payment request and thanks, each its own paragraph.
 #v(9mm)
 #block(breakable: false, width: 100%, {
-  set par(leading: 0.6em, spacing: 1.3em)
+  set par(spacing: 1.3em)
   if inv.tax_note != none { par(inv.tax_note) }
   if inv.payment_text != "" { par(inv.payment_text) }
   par[Vielen Dank für Ihren Auftrag!]

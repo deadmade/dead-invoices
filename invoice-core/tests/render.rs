@@ -124,7 +124,7 @@ fn writes_check_samples() {
     }
 }
 #[test]
-fn empty_draft_renders_with_and_without_logo() {
+fn empty_draft_renders_and_a_bad_logo_is_rejected() {
     // Mirrors the logo check in desktop/src/lib.rs: an empty draft with a logo set.
     let snapshot = SettingsSnapshot {
         logo_name: Some(String::new()),
