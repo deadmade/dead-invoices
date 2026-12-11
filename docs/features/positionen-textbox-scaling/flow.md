@@ -1,7 +1,7 @@
 ---
 flow: fix
-phase: finish
-now: Waiting for you: pick how the branch ends.
+phase: done
+now: Done: PR opened for t3/fix-positionen-textbox-scaling.
 ---
 
 # Positionen textbox scaling: flow
