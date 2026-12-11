@@ -35,11 +35,13 @@ probe_b = '__check.themeAtHead = document.documentElement.dataset.theme ?? null;
 # Opened as check.html#check (assert.js) or check.html#theme (assert-theme.js), the page runs that check itself and
 # puts the result in the title and the console.
 run = """
-const checks = { '#check': 'assert.js', '#theme': 'assert-theme.js' };
-if (checks[location.hash]) {
-  fetch(checks[location.hash], { cache: 'no-store' }).then((r) => r.text()).then((t) => (0, eval)(t))
-    .catch((error) => `FAIL\\nthe check threw: ${error}`)
-    .then((result) => { document.title = result.split('\\n')[0]; console.log(result); });
+{ // a block, so the harness declares no global name next to main.js's
+  const checks = { '#check': 'assert.js', '#theme': 'assert-theme.js' };
+  if (checks[location.hash]) {
+    fetch(checks[location.hash], { cache: 'no-store' }).then((r) => r.text()).then((t) => (0, eval)(t))
+      .catch((error) => `FAIL\\nthe check threw: ${error}`)
+      .then((result) => { document.title = result.split('\\n')[0]; console.log(result); });
+  }
 }
 """
 tags = ['<head>', '<link rel="stylesheet" href="style.css">', '<script src="main.js" defer></script>', '</body>']
@@ -50,6 +52,8 @@ if (ui / 'theme.js').exists():
     theme = (ui / 'theme.js').read_text()
     assert '</script' not in theme
     assert '<script src="theme.js"></script>' in html
+    # R5: theme.js must run before the stylesheet, or the window paints in the other theme first.
+    assert html.index('<script src="theme.js"></script>') < html.index('<link rel="stylesheet" href="style.css">')
     html = html.replace('<script src="theme.js"></script>', f'<script>{theme}</script><script>{probe_b}</script>')
 html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
 html = html.replace('<script src="main.js" defer></script>', '')

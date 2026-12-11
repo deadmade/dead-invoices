@@ -55,6 +55,7 @@
     for (let i = 0; i < 2 && $('html').dataset.theme !== 'dark'; i++) toggle();
     eq('dark: body', style('body').backgroundColor, DARK_BG);
     eq('dark: preview surround', style('#preview').backgroundColor, 'rgb(58, 59, 62)');
+    eq('dark: customer and unit lists', [style('#customer-list').backgroundColor, style('#unit-list').backgroundColor], [DARK_BG, DARK_BG]);
     // Read in the same tick: main.js's preview timer replaces #preview's content.
     $('#preview').insertAdjacentHTML('beforeend', '<div class="page"><svg width="10" height="10"></svg></div>');
     eq('dark: preview page stays white', w().getComputedStyle($('#preview svg')).backgroundColor, 'rgb(255, 255, 255)');
@@ -67,10 +68,15 @@
     eq('dark: button background and text differ from light', [button[0] !== light.button[0], button[1] !== light.button[1]], [true, true]);
     eq('dark: input background and text differ from light', [input[0] !== light.input[0], input[1] !== light.input[1]], [true, true]);
 
-    // 4. A reload keeps dark, set before the stylesheet and the body (R2, R5).
+    // 4. A reload keeps the stored theme, dark and light, set before the stylesheet and the body (R2, R5).
     await load('check.html', 'reload');
     eq('reload: theme set in <head>', w().__check.themeAtHead, 'dark');
     switchShows('reload', 'dark');
+    localStorage.setItem('theme', 'light');
+    await load('check.html', 'reload light');
+    eq('reload light: theme set in <head>', w().__check.themeAtHead, 'light');
+    eq('reload light: window', shown(), 'light');
+    switchShows('reload light', 'light');
 
     // 5. A stored value other than light or dark is no choice.
     localStorage.setItem('theme', 'blue');
