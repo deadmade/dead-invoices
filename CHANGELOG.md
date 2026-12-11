@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/deadmade/dead-invoices/compare/v0.4.0...v0.5.0) (2026-12-11)
+
+
+### Features
+
+* **invoice-core:** drop the Kundennummer from the form, the stored customer and the PDF ([#23](https://github.com/deadmade/dead-invoices/issues/23)) ([288edad](https://github.com/deadmade/dead-invoices/commit/288edad0e0a547cc98697b0126dfda60cad22e6f))
+
 ## [0.4.0](https://github.com/deadmade/dead-invoices/compare/v0.3.0...v0.4.0) (2026-12-11)
 
 
