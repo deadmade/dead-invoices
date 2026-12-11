@@ -72,6 +72,7 @@ Everything runs in the Nix dev shell from `flake.nix`:
 nix develop
 cargo tauri dev               # start the program
 cargo test -p invoice-core    # the invoice logic's tests
+cargo fmt --all               # CI rejects unformatted code
 ```
 
 The repository has three parts:

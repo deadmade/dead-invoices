@@ -1,7 +1,7 @@
 //! Amounts, quantities, invoice numbers and the invoice model with its totals.
 
 use serde::{Deserialize, Serialize};
-use time::{format_description::FormatItem, macros::format_description, Date, Duration};
+use time::{Date, Duration, format_description::FormatItem, macros::format_description};
 
 const INVALID: &str = "Ungültiger Betrag";
 const TOO_LARGE: &str = "Betrag ist zu groß";
@@ -12,7 +12,10 @@ pub fn parse_amount(input: &str) -> Result<i64, String> {
     if s.is_empty() {
         return Err("Betrag fehlt".into());
     }
-    if !s.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',') {
+    if !s
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == '.' || c == ',')
+    {
         return Err(INVALID.into());
     }
     let (int, frac) = match s.split_once(',') {
@@ -38,7 +41,10 @@ pub fn parse_amount(input: &str) -> Result<i64, String> {
     if !shape_ok {
         return Err(INVALID.into());
     }
-    let whole: i64 = groups.concat().parse().map_err(|_| String::from(TOO_LARGE))?;
+    let whole: i64 = groups
+        .concat()
+        .parse()
+        .map_err(|_| String::from(TOO_LARGE))?;
     let frac_cents: i64 = match frac.len() {
         0 => 0,
         1 => frac.parse::<i64>().unwrap_or(0) * 10,
@@ -108,7 +114,8 @@ pub fn increment_number(number: &str) -> String {
 
 const ISO: &[FormatItem<'static>] = format_description!("[year]-[month]-[day]");
 const GERMAN: &[FormatItem<'static>] = format_description!("[day].[month].[year]");
-const SMALL_BUSINESS_NOTE: &str = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).";
+const SMALL_BUSINESS_NOTE: &str =
+    "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).";
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
@@ -269,7 +276,14 @@ impl PrintedInvoice {
             invoice_number: self.computed.invoice_number.clone(),
             invoice_date: parse_iso(date).map_or_else(|| date.clone(), format_german),
             customer_name: self.computed.customer.name.clone(),
-            total: self.computed.totals.iter().rev().find(|r| r.strong).map(|r| r.amount.clone()).unwrap_or_default(),
+            total: self
+                .computed
+                .totals
+                .iter()
+                .rev()
+                .find(|r| r.strong)
+                .map(|r| r.amount.clone())
+                .unwrap_or_default(),
         }
     }
 }
@@ -288,7 +302,10 @@ fn div100_half_up(x: i64) -> Option<i64> {
 }
 
 fn err(field: impl Into<String>, message: impl Into<String>) -> FieldError {
-    FieldError { field: field.into(), message: message.into() }
+    FieldError {
+        field: field.into(),
+        message: message.into(),
+    }
 }
 
 /// Always returns something to preview; Print refuses when the errors are not empty.
@@ -296,7 +313,10 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
     let mut errors = Vec::new();
     let sender = &snapshot.sender;
     if sender.tax_number.trim().is_empty() && sender.vat_id.trim().is_empty() {
-        errors.push(err("sender.tax_number", "Bitte Steuernummer oder USt-IdNr in den Einstellungen eingeben"));
+        errors.push(err(
+            "sender.tax_number",
+            "Bitte Steuernummer oder USt-IdNr in den Einstellungen eingeben",
+        ));
     }
     if draft.customer.name.trim().is_empty() {
         errors.push(err("customer.name", "Bitte Kundennamen eingeben"));
@@ -322,16 +342,23 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
     if !single {
         match (from, to) {
             (_, None) => errors.push(err("service_to", "Ungültiges Datum")),
-            (Some(f), Some(t)) if t < f => errors.push(err("service_to", "Ende liegt vor dem Beginn")),
+            (Some(f), Some(t)) if t < f => {
+                errors.push(err("service_to", "Ende liegt vor dem Beginn"))
+            }
             _ => {}
         }
     }
     let service_text = match (from, to) {
         (Some(f), _) if single => format!("Leistungsdatum: {}", format_german(f)),
-        (Some(f), Some(t)) => format!("Leistungszeitraum: {} – {}", format_german(f), format_german(t)),
+        (Some(f), Some(t)) => format!(
+            "Leistungszeitraum: {} – {}",
+            format_german(f),
+            format_german(t)
+        ),
         _ => String::new(),
     };
-    let due = invoice_date.and_then(|d| d.checked_add(Duration::days(snapshot.payment_days.into())));
+    let due =
+        invoice_date.and_then(|d| d.checked_add(Duration::days(snapshot.payment_days.into())));
 
     let mut lines = Vec::new();
     let mut net: i64 = 0;
@@ -363,7 +390,11 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
                 0
             }
         };
-        let (title, details) = l.description.trim().split_once('\n').unwrap_or((l.description.trim(), ""));
+        let (title, details) = l
+            .description
+            .trim()
+            .split_once('\n')
+            .unwrap_or((l.description.trim(), ""));
         lines.push(ComputedLine {
             pos: lines.len() as u32 + 1,
             quantity: format_quantity(qty),
@@ -380,7 +411,11 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
 
     let (totals, gross_cents, tax_note) = match snapshot.tax_mode {
         TaxMode::SmallBusiness => (
-            vec![TotalRow { label: "Rechnungsbetrag".into(), amount: format_eur(net), strong: true }],
+            vec![TotalRow {
+                label: "Rechnungsbetrag".into(),
+                amount: format_eur(net),
+                strong: true,
+            }],
             net,
             Some(SMALL_BUSINESS_NOTE.to_string()),
         ),
@@ -392,9 +427,17 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
                 0
             });
             let gross = net + vat;
-            let row = |label: &str, cents, strong| TotalRow { label: label.into(), amount: format_eur(cents), strong };
+            let row = |label: &str, cents, strong| TotalRow {
+                label: label.into(),
+                amount: format_eur(cents),
+                strong,
+            };
             (
-                vec![row("Gesamt (netto)", net, false), row("19 % Umsatzsteuer", vat, false), row("Gesamt (brutto)", gross, true)],
+                vec![
+                    row("Gesamt (netto)", net, false),
+                    row("19 % Umsatzsteuer", vat, false),
+                    row("Gesamt (brutto)", gross, true),
+                ],
                 gross,
                 None,
             )
@@ -402,7 +445,11 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
     };
 
     let due_date = due.map(format_german).unwrap_or_default();
-    let by = if due_date.is_empty() { String::new() } else { format!(", bis zum {due_date}") };
+    let by = if due_date.is_empty() {
+        String::new()
+    } else {
+        format!(", bis zum {due_date}")
+    };
     let payment_text = format!(
         "Bitte überweisen Sie den Rechnungsbetrag innerhalb von {} Tagen{by}, auf untenstehendes Konto. Verwendungszweck: Rechnung {invoice_number}",
         snapshot.payment_days

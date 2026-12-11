@@ -31,7 +31,9 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
         service_to: "2026-10-22".into(),
         lines: (1..=lines)
             .map(|i| DraftLine {
-                description: format!("Miete Veranstaltung {i}\n4x Akku LED Par; IP65\ninkl. Klemme und Safety"),
+                description: format!(
+                    "Miete Veranstaltung {i}\n4x Akku LED Par; IP65\ninkl. Klemme und Safety"
+                ),
                 quantity: "2".into(),
                 unit: "Stück".into(),
                 unit_price: "120,00".into(),
@@ -43,7 +45,8 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
     computed
 }
 
-#[test] fn pdf_and_preview_for_both_tax_modes() {
+#[test]
+fn pdf_and_preview_for_both_tax_modes() {
     let r = Renderer::new();
     for mode in [TaxMode::SmallBusiness, TaxMode::Vat19] {
         let c = sample(mode, 3);
@@ -55,21 +58,31 @@ fn sample(mode: TaxMode, lines: usize) -> ComputedInvoice {
         std::fs::write(format!("../target/render-samples/{mode:?}.pdf"), pdf).unwrap();
     }
 }
-#[test] fn long_invoices_break_onto_a_second_page() {
+#[test]
+fn long_invoices_break_onto_a_second_page() {
     let r = Renderer::new();
     let c = sample(TaxMode::Vat19, 40);
     assert!(r.svg_pages(&c, None).unwrap().len() >= 2);
     std::fs::create_dir_all("../target/render-samples").unwrap();
-    std::fs::write("../target/render-samples/long.pdf", r.pdf(&c, None).unwrap()).unwrap();
+    std::fs::write(
+        "../target/render-samples/long.pdf",
+        r.pdf(&c, None).unwrap(),
+    )
+    .unwrap();
 }
-#[test] fn markup_in_fields_is_printed_literally() {
+#[test]
+fn markup_in_fields_is_printed_literally() {
     let mut c = sample(TaxMode::SmallBusiness, 1);
     c.lines[0].title = "#set page(fill: red) $x$ *fett* @ref <l> #panic()".into();
     c.customer.name = "#import \"x.typ\"".into();
     assert!(Renderer::new().pdf(&c, None).is_ok());
 }
-#[test] fn logo_is_drawn_when_given() {
-    let c = ComputedInvoice { has_logo: true, ..sample(TaxMode::SmallBusiness, 1) };
+#[test]
+fn logo_is_drawn_when_given() {
+    let c = ComputedInvoice {
+        has_logo: true,
+        ..sample(TaxMode::SmallBusiness, 1)
+    };
     let logo = include_bytes!("../../assets/icon.svg");
     assert!(Renderer::new().pdf(&c, Some(logo)).is_ok());
 }

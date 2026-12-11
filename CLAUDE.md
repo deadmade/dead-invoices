@@ -11,6 +11,7 @@ Code, comments and docs are in English. The window, its error texts and the PDF 
 ## Commands (the dev machine is NixOS)
 
 - Core tests: `nix develop -c cargo test -p invoice-core`.
+- CI fails on unformatted code (Rust 2024 style, `rustfmt.toml`): run `nix develop -c cargo fmt --all` before committing.
 - The desktop crate only builds inside `nix develop` (webkit2gtk-4.1 comes from `flake.nix`): `nix develop -c cargo build -p dead-invoices`. The flake only sees files git tracks.
 - If a build in the dev shell fails with exit 254 in a deleted temp dir, sccache's server kept an old `TMPDIR`: run `sccache --stop-server` and build again.
 - The Windows installers come only from CI (`.github/workflows/ci.yml`, both targets). Releases come from `release.yml`: merging release-please's release PR tags and builds them. Never bump the version by hand.
