@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "dead-invoices",
+  "version": "0.1.0",
+  "identifier": "io.github.deadmade.dead-invoices",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Rechnungen",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 1000,
+        "minHeight": 700
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["German"]
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/deadmade/dead-invoices/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJEMzAzRTJDOTg0OUY1NDgKUldSSTlVbVlMRDR3dlFPR0VuY3RQNG01SGg5WUJSSjZtVDl3RCthb1ZrYmx5N1U4dVZZSGR3dnEK",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

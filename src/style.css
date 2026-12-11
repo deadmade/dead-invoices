@@ -1,0 +1,340 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  font: 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1b1b1b;
+  background: #fff;
+}
+
+button {
+  font: inherit;
+  padding: 0.3em 0.8em;
+}
+
+button.primary {
+  background: #1f5fbf;
+  border: 1px solid #1f5fbf;
+  border-radius: 3px;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+input,
+textarea {
+  font: inherit;
+  width: 100%;
+  padding: 0.25em 0.4em;
+  border: 1px solid #b5b5b5;
+  border-radius: 3px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.invalid {
+  border-color: #c62828;
+  outline: 1px solid #c62828;
+}
+
+.msg,
+.error {
+  color: #c62828;
+}
+
+.msg {
+  display: block;
+  font-size: 12px;
+}
+
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em 1em;
+  border-bottom: 1px solid #ddd;
+}
+
+#print {
+  margin-left: auto;
+  order: 1;
+}
+
+#note {
+  margin: 0 0 0 1em;
+  overflow-wrap: anywhere;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+#invoice {
+  overflow: auto;
+  padding: 0.5em 1em 2em;
+}
+
+fieldset {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 0.5em 0;
+  padding: 0.5em 0;
+}
+
+legend {
+  font-weight: 600;
+  padding-right: 0.5em;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5em;
+}
+
+/* The customer list lies over the fields below, at its place in the flow: directly under the name field. */
+label:has(> #customer-list) {
+  position: relative;
+}
+
+#customer-list {
+  display: block; /* a block's static position is below the field, not beside it */
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin-top: 2px;
+  background: #fff;
+  border: 1px solid #b5b5b5;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+#customer-list[hidden] {
+  display: none;
+}
+
+#customer-list > span {
+  display: block;
+  padding: 0.3em 0.5em;
+  cursor: default;
+}
+
+#customer-list > span:hover {
+  background: #f0f0f0;
+}
+
+#customer-list > span[aria-selected="true"] {
+  background: #e3ecf9;
+}
+
+#customer-list small {
+  display: block;
+  font-size: 12px;
+  color: #777;
+}
+
+label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-right: 1.5em;
+}
+
+label.inline input {
+  width: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+  column-gap: 1em;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.5em 0.8em;
+  border: 1px solid #c62828;
+  border-radius: 3px;
+  color: #c62828;
+}
+
+.banner[hidden] {
+  display: none;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+#lines th {
+  font-weight: normal;
+  font-size: 12px;
+  text-align: left;
+  color: #555;
+}
+
+#lines td {
+  vertical-align: top;
+  padding: 2px;
+}
+
+#lines th:nth-child(2),
+#lines th:nth-child(3) {
+  width: 5.5em;
+}
+
+#lines th:nth-child(4),
+#lines th:nth-child(5) {
+  width: 7.5em;
+}
+
+#lines th:nth-child(6) {
+  width: 6.5em;
+}
+
+#lines .total {
+  display: block;
+  padding: 0.3em 0.4em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+#lines .tools {
+  white-space: nowrap;
+}
+
+#lines .tools button {
+  padding: 0.2em 0.4em;
+}
+
+#totals {
+  width: auto;
+  margin: 1em 0 0 auto;
+}
+
+#totals td {
+  padding: 0.15em 0.4em;
+}
+
+#totals td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#totals .strong {
+  font-weight: 700;
+}
+
+#preview {
+  overflow: auto;
+  padding: 1em;
+  background: #8a8a8a;
+}
+
+#preview .page + .page {
+  margin-top: 1em;
+}
+
+/* Natural width at most, scaled down to the column. */
+#preview svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+dialog {
+  border: 1px solid #999;
+  border-radius: 4px;
+  padding: 1em 1.5em;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+#settings-dialog,
+#history-dialog {
+  width: min(52em, 95vw);
+}
+
+dialog h2 {
+  margin: 0 0 0.5em;
+  font-size: 18px;
+}
+
+#settings-dialog output {
+  display: inline-block;
+  min-width: 12em;
+  margin-right: 0.5em;
+}
+
+menu {
+  display: flex;
+  gap: 0.5em;
+  justify-content: flex-end;
+  margin: 1em 0 0;
+  padding: 0;
+}
+
+#ask {
+  max-width: 32em;
+}
+
+/* Stays in view while the form scrolls. */
+#editing-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  margin: 0 0 0.5em;
+  padding: 0.5em 0.8em;
+  border: 1px solid #1f5fbf;
+  border-radius: 3px;
+  color: #1f5fbf;
+  font-weight: 600;
+}
+
+#history-list th {
+  font-weight: normal;
+  font-size: 12px;
+  text-align: left;
+  color: #555;
+}
+
+#history-list td {
+  padding: 0.3em 0.4em;
+  border-top: 1px solid #eee;
+}
+
+#history-list th:nth-child(4),
+#history-list td:nth-child(4) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#history-list .tools {
+  white-space: nowrap;
+  text-align: right;
+}

@@ -1,0 +1,70 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches the app version
+        run: |
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          if [ "$version" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in src-tauri/tauri.conf.json"
+            exit 1
+          fi
+      - id: release
+        name: Create the draft release
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --title "dead-invoices $GITHUB_REF_NAME"
+          echo "id=$(gh release view "$GITHUB_REF_NAME" --json databaseId -q .databaseId)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: create-release
+    strategy:
+      # One at a time, so the two jobs never race on the release or on latest.json.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo install tauri-cli --version ^2.13 --locked
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: cargo tauri
+          releaseId: ${{ needs.create-release.outputs.id }}
+          # With a release id the tag only pins the download links in latest.json to this version.
+          tagName: ${{ github.ref_name }}
+          args: --target ${{ matrix.target }}
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check latest.json covers both Windows targets
+        run: |
+          gh release download "$GITHUB_REF_NAME" -p latest.json
+          jq -e --arg v "${GITHUB_REF_NAME#v}" '.version == $v and .platforms["windows-aarch64"] and .platforms["windows-x86_64"]' latest.json
+      # A failed check leaves only a draft, which no installed app sees.
+      - run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
