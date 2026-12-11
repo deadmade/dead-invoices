@@ -1,33 +1,59 @@
 name: Release
 on:
   push:
-    tags: ['v*']
-permissions:
-  contents: write
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing draft release to build again, e.g. v0.1.0
+        required: true
+permissions: {}
+# One release run at a time; a newer push run takes over a queued one, and builds from the tag either way.
+concurrency:
+  group: release
+  cancel-in-progress: false
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 jobs:
-  create-release:
+  release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     outputs:
-      id: ${{ steps.release.outputs.id }}
+      created: ${{ steps.resolve.outputs.created }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      id: ${{ steps.resolve.outputs.id }}
     steps:
-      - uses: actions/checkout@v7
-      - name: Check the tag matches the app version
-        run: |
-          version=$(jq -r .version desktop/tauri.conf.json)
-          if [ "$version" != "${GITHUB_REF_NAME#v}" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in desktop/tauri.conf.json"
-            exit 1
-          fi
       - id: release
-        name: Create the draft release
+        if: github.event_name == 'push'
+        uses: googleapis/release-please-action@v5
+      - id: resolve
+        name: Pick the release to build
+        env:
+          CREATED: ${{ steps.release.outputs.release_created }}
+          TAG: ${{ github.event_name == 'push' && steps.release.outputs.tag_name || inputs.tag }}
+          ID: ${{ steps.release.outputs.id }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --title "dead-invoices $GITHUB_REF_NAME"
-          echo "id=$(gh release view "$GITHUB_REF_NAME" --json databaseId -q .databaseId)" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            # No release this time: no outputs, so build and publish are skipped.
+            [ "$CREATED" = true ] || exit 0
+          else
+            # A rebuild only ever targets a draft, never a release installed apps already read.
+            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not a vX.Y.Z tag"; exit 1; }
+            [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = true ] || { echo "::error::$TAG is not a draft release"; exit 1; }
+            ID=$(gh release view "$TAG" --json databaseId -q .databaseId)
+          fi
+          version=$(gh api "repos/$GH_REPO/contents/desktop/tauri.conf.json?ref=$TAG" -q .content | base64 -d | jq -r .version)
+          [ "v$version" = "$TAG" ] || { echo "::error::$TAG holds version $version"; exit 1; }
+          { echo created=true; echo "tag=$TAG"; echo "id=$ID"; } >> "$GITHUB_OUTPUT"
   build:
-    needs: create-release
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    permissions:
+      contents: write
     strategy:
       # One at a time, so the two jobs never race on the release or on latest.json.
       max-parallel: 1
@@ -40,7 +66,10 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
+      # The tagged source, also when a fixed workflow rebuilds a draft.
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.release-please.outputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -52,19 +81,35 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: cargo tauri
-          releaseId: ${{ needs.create-release.outputs.id }}
-          # With a release id the tag only pins the download links in latest.json to this version.
-          tagName: ${{ github.ref_name }}
+          # With releaseId the action uploads to that release and never looks it up by tag.
+          releaseId: ${{ needs.release-please.outputs.id }}
+          tagName: ${{ needs.release-please.outputs.tag }}
           args: --target ${{ matrix.target }}
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
           updaterJsonPreferNsis: true
   publish:
-    needs: build
+    needs: [release-please, build]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
     steps:
       - name: Check latest.json covers both Windows targets
         run: |
-          gh release download "$GITHUB_REF_NAME" -p latest.json
-          jq -e --arg v "${GITHUB_REF_NAME#v}" '.version == $v and .platforms["windows-aarch64"] and .platforms["windows-x86_64"]' latest.json
+          gh release download "$TAG" -p latest.json
+          jq -e --arg v "${TAG#v}" '.version == $v and .platforms["windows-aarch64"] and .platforms["windows-x86_64"]' latest.json
+      - name: Check every update download resolves
+        run: |
+          for url in $(jq -r '.platforms[].url' latest.json); do
+            curl -fsSL -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' "$url"
+          done
+      - name: Check no newer release is published
+        run: |
+          latest=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$TAG" | sort -V | tail -n 1)" != "$TAG" ]; then
+            echo "::error::$latest is already published; delete the $TAG draft and its tag instead"
+            exit 1
+          fi
       # A failed check leaves only a draft, which no installed app sees.
-      - run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+      - run: gh release edit "$TAG" --draft=false --latest
