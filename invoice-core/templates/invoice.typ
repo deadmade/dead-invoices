@@ -73,7 +73,7 @@
   align(right, lines(
     if inv.customer.customer_number != "" { "Kundennummer: " + inv.customer.customer_number } else { "" },
     "Rechnungsdatum: " + inv.invoice_date,
-    inv.service_text,
+    if inv.service_label != "" { inv.service_label + ": " + inv.service_date } else { "" },
   )),
 )
 

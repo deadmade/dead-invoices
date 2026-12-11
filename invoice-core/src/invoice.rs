@@ -240,10 +240,12 @@ pub struct ComputedInvoice {
     pub customer: Customer,
     pub invoice_number: String,
     pub invoice_date: String,
-    pub service_text: String,
+    pub service_label: String,
+    pub service_date: String,
     pub due_date: String,
     pub lines: Vec<ComputedLine>,
     pub totals: Vec<TotalRow>,
+    pub amount_header: String,
     pub gross_cents: i64,
     pub tax_note: Option<String>,
     pub payment_text: String,
@@ -348,14 +350,13 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
             _ => {}
         }
     }
-    let service_text = match (from, to) {
-        (Some(f), _) if single => format!("Leistungsdatum: {}", format_german(f)),
-        (Some(f), Some(t)) => format!(
-            "Leistungszeitraum: {} – {}",
-            format_german(f),
-            format_german(t)
+    let (service_label, service_date) = match (from, to) {
+        (Some(f), _) if single => ("Leistungsdatum", format_german(f)),
+        (Some(f), Some(t)) => (
+            "Leistungszeitraum",
+            format!("{} – {}", format_german(f), format_german(t)),
         ),
-        _ => String::new(),
+        _ => ("", String::new()),
     };
     let due =
         invoice_date.and_then(|d| d.checked_add(Duration::days(snapshot.payment_days.into())));
@@ -409,7 +410,7 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
         errors.push(err("lines", "Mindestens eine Position eingeben"));
     }
 
-    let (totals, gross_cents, tax_note) = match snapshot.tax_mode {
+    let (totals, gross_cents, tax_note, amount_header) = match snapshot.tax_mode {
         TaxMode::SmallBusiness => (
             vec![TotalRow {
                 label: "Rechnungsbetrag".into(),
@@ -418,6 +419,7 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
             }],
             net,
             Some(SMALL_BUSINESS_NOTE.to_string()),
+            "Betrag",
         ),
         TaxMode::Vat19 => {
             let vat = net.checked_mul(19).and_then(div100_half_up);
@@ -440,6 +442,7 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
                 ],
                 gross,
                 None,
+                "Netto",
             )
         }
     };
@@ -459,10 +462,12 @@ pub fn compute(draft: &Draft, snapshot: &SettingsSnapshot) -> (ComputedInvoice, 
         customer: draft.customer.clone(),
         invoice_number,
         invoice_date: invoice_date.map(format_german).unwrap_or_default(),
-        service_text,
+        service_label: service_label.into(),
+        service_date,
         due_date,
         lines,
         totals,
+        amount_header: amount_header.into(),
         gross_cents,
         tax_note,
         payment_text,
