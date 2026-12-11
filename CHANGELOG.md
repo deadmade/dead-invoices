@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/deadmade/dead-invoices/compare/v0.1.0...v0.2.0) (2026-12-11)
+
+
+### Features
+
+* **ui:** add a dark mode switch that the window remembers ([15a1fc9](https://github.com/deadmade/dead-invoices/commit/15a1fc9710302abe0dc21dfc2a0fdf6bdcb7f63d))
+* **ui:** add a dark mode switch that the window remembers ([1cd6b11](https://github.com/deadmade/dead-invoices/commit/1cd6b116a20fa2dadaaca883f07065081fa4bd1e))
+* **ui:** give every window colour a light and a dark value ([6947089](https://github.com/deadmade/dead-invoices/commit/694708989ad7f5d2fe2dbd702c41e9ce87667533))
+* **ui:** search the Verlauf and sort it by any column ([cc6557b](https://github.com/deadmade/dead-invoices/commit/cc6557b77a17256a43f648281d4e6f3941d268d5))
+* **ui:** search the Verlauf and sort it by any column ([886a42c](https://github.com/deadmade/dead-invoices/commit/886a42c8b2ff7313e1b86a52c1d1290a3165e651))
+
+
+### Bug Fixes
+
+* **ui:** ask a Kleinunternehmer only for the Steuernummer and show the USt-IdNr only in 19 % mode ([f55a02e](https://github.com/deadmade/dead-invoices/commit/f55a02ec00fa4a3236f42af04b0aa8ff59e981ae))
+* **ui:** ask a Kleinunternehmer only for the Steuernummer in Settings ([ed51244](https://github.com/deadmade/dead-invoices/commit/ed51244e06d3d2e07fa7947934a965330a53e601))
+* **ui:** let a picked Einheit be changed again ([963a586](https://github.com/deadmade/dead-invoices/commit/963a586cba1d8e1847de40f28e883fb88a6179f1))
+* **ui:** let a picked Einheit be changed again by replacing its datalist with an own unit list ([4643e8e](https://github.com/deadmade/dead-invoices/commit/4643e8e12d14574a04530293778960cf82186b27))
+
 ## 0.1.0 (2026-12-11)
 
 
