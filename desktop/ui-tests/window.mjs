@@ -47,7 +47,10 @@ let browser; // started on first use, once per test-file process
 function startBrowser() {
   const bin = findBrowser();
   const profile = mkdtempSync(join(tmpdir(), 'dead-invoices-ui-'));
-  const args = ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--window-size=1280,860', 'about:blank'];
+  // As Puppeteer starts it: no keyring lookup over D-Bus and no first-run or background network work, which can stall
+  // a start on a CI runner for half a minute.
+  const quiet = ['--password-store=basic', '--use-mock-keychain', '--no-first-run', '--disable-background-networking'];
+  const args = ['--headless', '--no-sandbox', '--disable-gpu', ...quiet, '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--window-size=1280,860', 'about:blank'];
   const child = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   const pending = new Map(); // request id → { method, resolve, reject, timer }
   const sessions = new Map(); // session id → its window's event handler
@@ -95,7 +98,7 @@ function startBrowser() {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new Error(`${method} got no reply within 5 s`));
+        reject(new Error(`${method} got no reply within 5 s; chromium's stderr: ${stderrTail || '(empty)'}`));
       }, 5000);
       pending.set(id, { method, resolve, reject, timer });
     });
