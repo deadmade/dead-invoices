@@ -370,9 +370,8 @@ $('#print').addEventListener('click', async () => {
       case 'Printed':
         showNote(`Gedruckt: ${reply.path}${reply.opened ? '' : ' (konnte nicht geöffnet werden)'}`);
         loadCustomers();
-        // Rust recorded the trimmed number in place of the edited one.
-        if (editing === null) await newInvoice();
-        else setEditing(sent.invoice_number.trim());
+        // The invoice stays; it is now the printed one, recorded under its trimmed number. Neue Rechnung starts the next.
+        setEditing(sent.invoice_number.trim());
         break;
     }
   } catch (error) {
