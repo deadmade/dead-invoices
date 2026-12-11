@@ -1,0 +1,6 @@
+# A line item's Beschreibung box stays two rows high and hides its text
+
+- **Seen:** 2026-12-11, the Positionen table in the window: a multi-line Beschreibung scrolled inside a two-row box (headless Chromium: `clientHeight` 39, `scrollHeight` 167).
+- **Cause:** `lineRow` (`desktop/ui/main.js`) made the textarea with `rows = 2`, and nothing grew it. Fitting only on typing and on window `resize` isn't enough either: the Beschreibung column also narrows with no `resize` event, when a wide line total (10.000 € and up) widens Gesamt or the form gets a scrollbar, and a fitted box then hides its last line.
+- **Fix:** `fitDescription` sets the height from `scrollHeight` on input and in `renderLines`, and a `ResizeObserver` on the Beschreibung header (`#lines th`) refits all boxes whenever the column's width changes. Run: `docs/features/positionen-textbox-scaling/`. CSS `field-sizing: content` would do all of this in WebView2; the user chose the JS fit.
+- **Spot it next time:** a test that a box fits its text after a width change needs text that fills every line (`'ab '.repeat(100)`). A text of short lines can wrap the same at both widths and pass without the fix, as the first version of the column test did.
