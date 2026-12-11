@@ -57,8 +57,7 @@ pub fn parse_quantity(input: &str) -> Result<i64, String> {
 
 /// Formats cents as `1.234,50 €`.
 pub fn format_eur(cents: i64) -> String {
-    let abs = cents.unsigned_abs();
-    let int = (abs / 100).to_string();
+    let int = (cents / 100).to_string();
     let mut grouped = String::new();
     for (i, c) in int.chars().enumerate() {
         if i > 0 && (int.len() - i) % 3 == 0 {
@@ -66,19 +65,16 @@ pub fn format_eur(cents: i64) -> String {
         }
         grouped.push(c);
     }
-    let sign = if cents < 0 { "-" } else { "" };
-    format!("{sign}{grouped},{:02} €", abs % 100)
+    format!("{grouped},{:02} €", cents % 100)
 }
 
 /// Formats hundredths as `6`, `1,5` or `1,25`.
 pub fn format_quantity(hundredths: i64) -> String {
-    let abs = hundredths.unsigned_abs();
-    let sign = if hundredths < 0 { "-" } else { "" };
-    let (whole, frac) = (abs / 100, abs % 100);
+    let (whole, frac) = (hundredths / 100, hundredths % 100);
     match frac {
-        0 => format!("{sign}{whole}"),
-        f if f % 10 == 0 => format!("{sign}{whole},{}", f / 10),
-        f => format!("{sign}{whole},{f:02}"),
+        0 => whole.to_string(),
+        f if f % 10 == 0 => format!("{whole},{}", f / 10),
+        f => format!("{whole},{f:02}"),
     }
 }
 

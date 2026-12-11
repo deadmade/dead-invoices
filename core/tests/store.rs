@@ -97,8 +97,9 @@ fn numbers(store: &Store) -> Vec<String> {
     let (_dir, path) = db();
     let store = Store::open(&path).unwrap();
     store.record_print(&printed_for("2026-001", "2026-12-01T10:00:00Z", "CRA-Team", "Alt 1"), None, None).unwrap();
-    store.record_print(&printed_for("2026-002", "2026-12-02T10:00:00Z", "Jugend Huisheim", "Dorf 3"), None, None).unwrap();
-    store.record_print(&printed_for("2026-003", "2026-12-03T10:00:00Z", "cra-team", "Neu 2"), None, None).unwrap();
+    store.record_print(&printed_for("2026-002", "2026-12-02T10:00:00Z", "cra-team", "Neu 2"), None, None).unwrap();
+    // Newest first would put Jugend Huisheim first; only the sort by name puts it last.
+    store.record_print(&printed_for("2026-003", "2026-12-03T10:00:00Z", "Jugend Huisheim", "Dorf 3"), None, None).unwrap();
     let customer = |name: &str, address: &str| Customer { name: name.into(), address: address.into(), customer_number: String::new() };
     assert_eq!(store.customers(), Ok(vec![customer("cra-team", "Neu 2"), customer("Jugend Huisheim", "Dorf 3")]));
 }
