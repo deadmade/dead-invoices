@@ -155,7 +155,9 @@ export function answersWithSettings() {
   };
 }
 
-export async function openWindow(answers) {
+// systemTheme: 'light' or 'dark', the Windows setting the window starts under. beforeLoad: a script that runs on
+// each new document before the page's own, after the fake (again on a reload, so guard any storage it seeds).
+export async function openWindow(answers, { systemTheme, beforeLoad = '' } = {}) {
   browser ??= startBrowser();
   const { send, sessions } = browser;
   const log = [];
@@ -185,7 +187,9 @@ export async function openWindow(answers) {
   await call('Page.enable');
   await call('Runtime.enable');
   await call('Page.setLifecycleEventsEnabled', { enabled: true });
-  await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__fakeAnswers = ${JSON.stringify(answers)};\n${FAKE}` });
+  const setSystemTheme = (value) => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+  if (systemTheme) await setSystemTheme(systemTheme);
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__fakeAnswers = ${JSON.stringify(answers)};\n${FAKE}\n${beforeLoad}` });
   const { loaderId, errorText } = await call('Page.navigate', { url: PAGE });
   if (errorText) throw new Error(`${PAGE} did not load: ${errorText}`);
   let loadTimer;
@@ -232,6 +236,7 @@ export async function openWindow(answers) {
       else await press('Backspace');
     },
     key: press,
+    setSystemTheme,
 
     waitFor: (expression, what) => poll(() => win.read(expression), () => `timed out after 2 s waiting for ${what}`),
     calls: (command) => win.read(`window.__fake.calls.filter((c) => c.cmd === ${JSON.stringify(command)})`),
@@ -275,9 +280,9 @@ export async function openWindow(answers) {
   return win;
 }
 
-export function windowTest(name, answers, fn) {
+export function windowTest(name, answers, fn, options) {
   test(name, { timeout: 15000 }, async () => {
-    const win = await openWindow(answers);
+    const win = await openWindow(answers, options);
     let failure;
     try {
       await fn(win);

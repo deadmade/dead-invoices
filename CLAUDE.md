@@ -26,7 +26,7 @@ Build with `cargo tauri build --debug --no-bundle` inside `nix develop`, using a
 - Each scratch `CARGO_TARGET_DIR` holds several GB (the debug binary alone is ~900 MB): reuse one and delete it when done. Parallel reviewer builds once filled the disk.
 - Native pickers and the startup error dialog can't be driven. Mark them not run.
 - WebDriver's element click does nothing on controls inside a modal `<dialog>` (Settings) under xvfb. Click them from JS (`execute/sync` with `el.click()`) instead. Sending keys there (`element/{id}/value`) does work. `docs/features/small-business-tax-id-required/check.py` is a working example; its `run-check.sh <binary> [check.py]` runs any such check (the Verlauf one is `docs/features/verlauf-search-sort/check.py`).
-- Window-only behaviour is tested in `desktop/ui-tests/`, with no app build. Its helpers send real clicks and keys, because `dispatchEvent` never moves focus or closes a dialog. A native `<datalist>`/`<select>` popup and the pickers aren't in the DOM, so they can't be tested there.
+- Window-only behaviour is tested in `desktop/ui-tests/`, with no app build, in headless Chromium, which matches WebView2 better than WebKitGTK. Its helpers send real clicks and keys, because `dispatchEvent` never moves focus or closes a dialog. A native `<datalist>`/`<select>` popup and the pickers aren't in the DOM, so they can't be tested there.
 
 ## Rules and traps
 
