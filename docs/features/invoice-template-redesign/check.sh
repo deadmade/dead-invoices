@@ -18,7 +18,8 @@ fail() { echo "FAIL $1"; failed=1; }
 check() { if eval "$2"; then ok "$1"; else fail "$1"; fi; }
 
 text() { pdftotext -layout "${@:2}" "$dir/$1.pdf" -; }
-has() { text "$1" | grep -qF -- "$2"; }
+# grep reads all input: with pipefail, an early exit would fail pdftotext on SIGPIPE.
+has() { text "$1" | grep -F -- "$2" >/dev/null; }
 # One word per line: page xMin yMin xMax yMax word (points, origin top left).
 words() {
   pdftotext -bbox "$dir/$1.pdf" - | awk '
@@ -39,11 +40,11 @@ for w in Netto Seite; do check "small-business lacks '$w'" "! has small-business
 for w in Netto "19 % Umsatzsteuer" "Gesamt (brutto)"; do check "vat19 has '$w'" "has vat19 '$w'"; done
 check "vat19 lacks '§ 19'" "! has vat19 '§ 19'"
 for w in "Seite 1 von 2" "Seite 2 von 2"; do check "long has '$w'" "has long '$w'"; done
-for w in Beschreibung IBAN; do check "long page 2 has '$w'" "text long -f 2 -l 2 | grep -qF '$w'"; done
+for w in Beschreibung IBAN; do check "long page 2 has '$w'" "text long -f 2 -l 2 | grep -F '$w' >/dev/null"; done
 for w in Leistungsdatum Tel.; do check "no-email has '$w'" "has no-email '$w'"; done
 check "no-email lacks 'Kundennummer'" "! has no-email Kundennummer"
 check "no-email has no line starting or ending with '·'" \
-  "! text no-email | sed 's/^[[:space:]]*//; s/[[:space:]]*\$//' | grep -qE '^·|·\$'"
+  "! text no-email | sed 's/^[[:space:]]*//; s/[[:space:]]*\$//' | grep -E '^·|·\$' >/dev/null"
 
 # Service period on one line: both 9 pt dates share a baseline.
 check "small-business service period on one line" "words small-business | awk '
@@ -87,7 +88,7 @@ check "long-values address in the window, name on two lines" \
 # Logo: the sender's name in the letterhead stays above the address field.
 for c in logo-square logo-wide; do
   check "$c letterhead name above 45 mm" "words $c | awk '
-    \$1 == 1 && \$6 == \"Max\" && \$2 > 300 { y = \$5; exit } END { exit !(y != \"\" && y < 127.6) }'"
+    y == \"\" && \$1 == 1 && \$6 == \"Max\" && \$2 > 300 { y = \$5 } END { exit !(y != \"\" && y < 127.6) }'"
 done
 
 # Black and grey only: no colour outside luma() in the template (comment lines left out).
