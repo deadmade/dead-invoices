@@ -31,14 +31,17 @@ windowTest('typing part of a name lists the matching customers', answers, async 
   assert.equal(await win.read("document.querySelector('#customer-name').getAttribute('aria-expanded')"), 'true');
 });
 
+// Three entries, so a step up and a step down land on different ones.
 windowTest('ArrowDown and ArrowUp move the highlight and wrap', answers, async (win) => {
-  await typeM(win);
+  await win.waitForCall('preview');
+  await win.type('#customer-name', 'r');
+  assert.equal(await win.read("document.querySelectorAll('#customer-list:not([hidden]) [role=\"option\"]').length"), 3);
   await win.key('ArrowDown');
   await win.key('ArrowDown');
   await win.key('ArrowUp');
   assert.equal(await activeOption(win), 'customer-0');
   await win.key('ArrowUp');
-  assert.equal(await activeOption(win), 'customer-1');
+  assert.equal(await activeOption(win), 'customer-2');
 });
 
 windowTest('Enter picks the highlighted customer into all three fields', answers, async (win) => {
