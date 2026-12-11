@@ -143,3 +143,50 @@ windowTest(
     assert.equal(await win.text('#note'), '');
   },
 );
+
+const LONG_DESCRIPTION =
+  'Zeile 1\nZeile 2\nZeile 3\nZeile 4\nZeile 5\nEin langer Satz, der in der schmalen Spalte mehrmals umbricht und so noch mehr Zeilen braucht.';
+const box = (i) => `document.querySelector('[data-field="lines.${i}.description"]')`;
+const showsAll = (win, i) => win.read(`${box(i)}.scrollHeight <= ${box(i)}.clientHeight`);
+const withLines = (...descriptions) => {
+  const answers = answersWithSettings();
+  answers.new_draft.value.lines = descriptions.map((description) => ({ description, quantity: '1', unit: 'Std.', unit_price: '80,00' }));
+  return answers;
+};
+
+windowTest("a line item's Beschreibung grows with its text and shrinks back", answersWithSettings(), async (win) => {
+  await win.waitForCall('preview');
+  const empty = await win.read(`${box(0)}.clientHeight`);
+  await win.type('[data-field="lines.0.description"]', LONG_DESCRIPTION);
+  assert.equal(await showsAll(win, 0), true);
+  await win.type('[data-field="lines.0.description"]', 'A');
+  assert.equal(await win.read(`${box(0)}.clientHeight`), empty);
+});
+
+windowTest("a loaded line item's Beschreibung shows its whole text", withLines(LONG_DESCRIPTION), async (win) => {
+  await win.waitForCall('preview');
+  assert.equal(await showsAll(win, 0), true);
+});
+
+windowTest("a moved line item's Beschreibung still shows its whole text", withLines(LONG_DESCRIPTION, 'B'), async (win) => {
+  await win.waitForCall('preview');
+  await win.click('#lines tr[data-index="0"] button[data-action="1"]');
+  await win.waitFor(`${box(1)}.value.startsWith('Zeile 1')`, 'the long line item moved down');
+  assert.equal(await showsAll(win, 1), true);
+});
+
+// A wide total widens the Gesamt column and so narrows the Beschreibung column, with no window resize.
+windowTest(
+  "a line item's Beschreibung refits when its column gets narrower",
+  {
+    ...answersWithSettings(),
+    preview: { value: { computed: { lines: [{ total: '12.345.678,00 €' }], totals: [] }, errors: [], pages: [] } },
+  },
+  async (win) => {
+    await win.waitForCall('preview');
+    // Many short words fill every line, so a narrower column must wrap them onto more lines.
+    await win.type('[data-field="lines.0.description"]', 'ab '.repeat(100));
+    await win.waitFor(`document.querySelector('#lines tr[data-index="0"] .total').value === '12.345.678,00 €'`, 'the wide total');
+    await win.waitFor(`${box(0)}.scrollHeight <= ${box(0)}.clientHeight`, 'line item 0 refitted to its narrower column');
+  },
+);
