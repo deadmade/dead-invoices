@@ -6,7 +6,7 @@ A Windows-only (ARM64 and x64) Tauri v2 invoice app for one German small busines
 - `desktop/`: the Tauri crate `dead-invoices`, a thin shell.
 - `desktop/ui/`: the window, in plain HTML/JS. There is no npm.
 
-Code, comments and docs are in English. The window, its error texts and the PDF stay German. The design lives in `docs/features/invoice-tool/` (spec.md, plan.md with decisions D1–D31), `docs/adr/` and `GLOSSARY.md`.
+Code, comments and docs are in English. The window, its error texts and the PDF stay German. The design lives in `docs/features/invoice-tool/` (spec.md, plan.md with decisions D1–D31), `docs/adr/` and `GLOSSARY.md`; those docs predate the move, so read `core/` as `invoice-core/`, `src-tauri/` as `desktop/`, `src/` as `desktop/ui/` and `shell.nix` as `flake.nix`.
 
 ## Commands (the dev machine is NixOS)
 

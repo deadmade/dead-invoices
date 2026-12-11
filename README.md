@@ -94,8 +94,9 @@ Commit messages and pull request titles follow [Conventional Commits](https://ww
 Releases come from [release-please](https://github.com/googleapis/release-please); the version is never bumped by hand.
 
 1. On every push to `main`, release-please keeps a release PR (`chore(main): release <version>`) up to date: `feat`
-   raises the minor version, `fix` the patch version (before 1.0 a breaking change also raises only the minor version),
-   and `CHANGELOG.md` lists the changes. Other types (`docs`, `ci`, `refactor`, …) appear in no release.
+   raises the minor version, `fix`, `perf` and `revert` the patch version (before 1.0 a breaking change also raises only
+   the minor version), and `CHANGELOG.md` lists the changes. `docs`, `ci`, `refactor`, `test`, `build`, `chore` and
+   `style` appear in no release.
 2. Merging that PR tags `v<version>` and opens a draft release. The same `Release` workflow then builds the ARM64 and the
    x64 installer one after the other and uploads them with their signatures (`.sig`) and the update file `latest.json`.
 3. The release is published only when `latest.json` covers both Windows versions with the right version, every download
