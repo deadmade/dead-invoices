@@ -50,11 +50,10 @@ pub fn print_invoice(store: &Store, renderer: &Renderer, req: PrintRequest) -> R
     }
     let number = computed.invoice_number.clone();
     let taken = |n: &str| PrintOutcome::NumberTaken { invoice_number: n.to_string() };
-    if let Some(held) = store.printed_invoice(&number)? {
-        let held_by_editing = req.editing.is_some_and(|e| held.computed.invoice_number.eq_ignore_ascii_case(e));
-        if !held_by_editing {
-            return Ok(taken(&number));
-        }
+    if let Some(held) = store.printed_invoice(&number)?
+        && !req.editing.is_some_and(|e| held.computed.invoice_number.eq_ignore_ascii_case(e))
+    {
+        return Ok(taken(&number));
     }
     let target = req.output_folder.join(pdf_file_name(&number));
     let path = target.display().to_string();
