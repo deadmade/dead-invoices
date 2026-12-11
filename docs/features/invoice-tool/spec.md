@@ -114,6 +114,7 @@ invoices and always produces the same clean, correct page.
   a window envelope (DIN 5008), invoice number and dates, the line table, totals, payment text and a three-column
   footer with address, contact and tax numbers, and bank details; it also follows its look: black and grey, an
   Arial-like font, bold column headers, thin rules, the first line of each item and the gross total in bold.
+  Layout replaced by docs/features/invoice-template-redesign (classic DIN 5008 letter); the structure above still holds.
   - Given a printed invoice folded into a DIN window envelope, when he looks at the envelope, then the full
     recipient address shows in the window.
 

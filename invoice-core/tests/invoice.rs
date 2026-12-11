@@ -134,7 +134,9 @@ fn small_business_has_one_total_and_the_note() {
         c.tax_note.as_deref(),
         Some("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).")
     );
-    assert_eq!(c.service_text, "Leistungsdatum: 20.10.2026");
+    assert_eq!(c.service_label, "Leistungsdatum");
+    assert_eq!(c.service_date, "20.10.2026");
+    assert_eq!(c.amount_header, "Betrag");
 }
 #[test]
 fn tax_modes_keep_their_stored_names() {
@@ -173,6 +175,17 @@ fn vat19_net_plus_vat_is_gross() {
     );
     assert_eq!(c.gross_cents, 14280);
     assert_eq!(c.tax_note, None);
+    assert_eq!(c.amount_header, "Netto");
+}
+#[test]
+fn missing_service_date_leaves_both_parts_empty() {
+    let mut d = draft(&[("A", "1", "Std.", "10")]);
+    d.service_from = String::new();
+    let (c, _) = compute(&d, &snapshot(TaxMode::SmallBusiness));
+    assert_eq!(
+        (c.service_label.as_str(), c.service_date.as_str()),
+        ("", "")
+    );
 }
 #[test]
 fn rounding_is_half_up_per_line_then_on_vat() {
@@ -190,7 +203,8 @@ fn service_period_and_payment_text() {
     d.service_from = "2026-11-01".into();
     d.service_to = "2026-11-30".into();
     let (c, _) = compute(&d, &snapshot(TaxMode::SmallBusiness));
-    assert_eq!(c.service_text, "Leistungszeitraum: 01.11.2026 – 30.11.2026");
+    assert_eq!(c.service_label, "Leistungszeitraum");
+    assert_eq!(c.service_date, "01.11.2026 – 30.11.2026");
     assert_eq!(c.due_date, "17.12.2026");
     assert_eq!(
         c.payment_text,

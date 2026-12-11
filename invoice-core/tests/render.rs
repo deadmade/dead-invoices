@@ -86,3 +86,64 @@ fn logo_is_drawn_when_given() {
     let logo = include_bytes!("../../assets/icon.svg");
     assert!(Renderer::new().pdf(&c, Some(logo)).is_ok());
 }
+#[test]
+fn writes_check_samples() {
+    let dir = "../target/render-samples/check";
+    std::fs::create_dir_all(dir).unwrap();
+    let small = sample(TaxMode::SmallBusiness, 3);
+    let mut long_values = sample(TaxMode::SmallBusiness, 2);
+    long_values.customer.name =
+        "Jugendverein Musterdorf-Oberkirchberg im Breisgau-Hochschwarzwald e. V.".into();
+    long_values.customer.address = "z. Hd. Frau Dr. Erika Beispiel-Langname\nAbteilung Veranstaltungen\nHauptstraße 123a\n79100 Freiburg im Breisgau".into();
+    long_values.lines[0].title = "Miete Beschallungsanlage mit zwei Topteilen, zwei Subwoofern, Mischpult und Funkmikrofonen".into();
+    long_values.lines[1].unit = "Pauschale".into();
+    long_values.lines[1].unit_price = "1.120,00 €".into();
+    let mut no_email = sample(TaxMode::SmallBusiness, 1);
+    no_email.sender.email = String::new();
+    no_email.customer.customer_number = String::new();
+    no_email.service_label = "Leistungsdatum".into();
+    no_email.service_date = "22.10.2026".into();
+    let with_logo = ComputedInvoice {
+        has_logo: true,
+        ..small.clone()
+    };
+    let wide: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect width="240" height="80" fill="#888"/></svg>"##;
+    let square: &[u8] = include_bytes!("../../assets/icon.svg");
+    let cases: [(&str, &ComputedInvoice, Option<&[u8]>); 7] = [
+        ("small-business", &small, None),
+        ("vat19", &sample(TaxMode::Vat19, 3), None),
+        ("long", &sample(TaxMode::SmallBusiness, 14), None),
+        ("long-values", &long_values, None),
+        ("no-email", &no_email, None),
+        ("logo-wide", &with_logo, Some(wide)),
+        ("logo-square", &with_logo, Some(square)),
+    ];
+    let r = Renderer::new();
+    for (name, c, logo) in cases {
+        std::fs::write(format!("{dir}/{name}.pdf"), r.pdf(c, logo).unwrap()).unwrap();
+    }
+}
+#[test]
+fn empty_draft_renders_and_a_bad_logo_is_rejected() {
+    // Mirrors the logo check in desktop/src/lib.rs: an empty draft with a logo set.
+    let snapshot = SettingsSnapshot {
+        logo_name: Some(String::new()),
+        ..SettingsSnapshot::default()
+    };
+    let (c, _) = compute(&Draft::default(), &snapshot);
+    assert!(c.has_logo);
+    let r = Renderer::new();
+    let logo = include_bytes!("../../assets/icon.svg");
+    assert!(r.svg_pages(&c, Some(logo)).is_ok());
+    assert!(r.svg_pages(&c, Some(b"not an image")).is_err());
+    let c = ComputedInvoice {
+        has_logo: false,
+        ..c
+    };
+    assert!(r.svg_pages(&c, None).is_ok());
+}
+#[test]
+fn long_invoice_fills_exactly_two_pages() {
+    let c = sample(TaxMode::SmallBusiness, 14);
+    assert_eq!(Renderer::new().svg_pages(&c, None).unwrap().len(), 2);
+}
