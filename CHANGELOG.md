@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/deadmade/dead-invoices/compare/v0.5.0...v0.5.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** bump tauri from 2.13.0 to 2.13.1 ([#26](https://github.com/deadmade/dead-invoices/issues/26)) ([8527093](https://github.com/deadmade/dead-invoices/commit/8527093a8a36e62c648653a95e9b68fac3d8049c))
+* **deps:** bump tauri-build from 2.8.0 to 2.8.1 ([#27](https://github.com/deadmade/dead-invoices/issues/27)) ([3898abc](https://github.com/deadmade/dead-invoices/commit/3898abccfa8f1f3ca64d3432a2baa659958b637b))
+
 ## [0.5.0](https://github.com/deadmade/dead-invoices/compare/v0.4.0...v0.5.0) (2026-12-11)
 
 
