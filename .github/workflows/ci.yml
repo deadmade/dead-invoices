@@ -9,7 +9,7 @@ on:
       - 'flake.nix'
       - 'flake.lock'
       - '.gitignore'
-      - '.github/dependabot.yml'
+      - 'renovate.json5'
       - '.github/workflows/pr-title.yml'
       - '.github/workflows/release.yml'
       - 'release-please-config.json'
@@ -21,7 +21,7 @@ on:
       - 'flake.nix'
       - 'flake.lock'
       - '.gitignore'
-      - '.github/dependabot.yml'
+      - 'renovate.json5'
       - '.github/workflows/pr-title.yml'
       - '.github/workflows/release.yml'
       - 'release-please-config.json'
@@ -91,7 +91,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       # Bump with the tauri crate's minor version, here and in release.yml, together with both hashes
-      # (the "digest" of each zip in the tauri-cli GitHub release). Dependabot doesn't see it.
+      # (the "digest" of each zip in the tauri-cli GitHub release). Renovate doesn't see it.
       TAURI_CLI_VERSION: 2.13.0
     steps:
       - uses: actions/checkout@v7
@@ -125,7 +125,7 @@ jobs:
           $lock = Get-Content Cargo.lock -Raw
           if ($lock -notmatch '(?m)^name = "tauri"\r?\nversion = "(\d+\.\d+)\.') { throw 'tauri is not in Cargo.lock' }
           if (-not $env:TAURI_CLI_VERSION.StartsWith("$($Matches[1]).")) { throw "tauri $($Matches[1]) needs a matching TAURI_CLI_VERSION, not $env:TAURI_CLI_VERSION" }
-      # Unsigned: only release.yml signs, and Dependabot and fork PRs get no secrets.
+      # Unsigned: only release.yml signs, and no pull request job reads the signing key.
       - run: cargo tauri build --target ${{ matrix.target }} --bundles nsis --no-sign
       - uses: actions/upload-artifact@v7
         with:
