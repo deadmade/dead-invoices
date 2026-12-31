@@ -87,7 +87,7 @@ The repository has three parts:
 Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/):
 `type(scope): one sentence`, e.g. `fix(ui): keep the total visible`. Scopes are `invoice-core`, `desktop`, `ui`
 (`desktop/ui/`), `nix`, `release` and `deps`. Pull requests are squash-merged, so the PR title becomes the commit on
-`main`; the `PR title` workflow checks it. Dependabot's PRs are titled `fix(deps): …` (crates) and `ci(deps): …`
+`main`; the `PR title` workflow checks it. Renovate's PRs are titled `fix(deps): …` (crates) and `ci(deps): …`
 (actions).
 
 ### Releasing

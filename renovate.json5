@@ -1,0 +1,28 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  // One request per update: no groups of Renovate's own.
+  ignorePresets: ["group:monorepos", "group:recommended"],
+  minimumReleaseAge: "3 days",
+  enabledManagers: ["cargo", "github-actions"],
+  semanticCommits: "enabled",
+
+  packageRules: [
+    {
+      description: "Only the actions themselves, not runner or tool versions",
+      matchManagers: ["github-actions"],
+      matchDepTypes: ["!action"],
+      enabled: false,
+    },
+    {
+      description: "Crates ship with the app, so an update makes a release",
+      matchManagers: ["cargo"],
+      semanticCommitType: "fix",
+    },
+    {
+      description: "Actions make no release",
+      matchManagers: ["github-actions"],
+      semanticCommitType: "ci",
+    },
+  ],
+}
